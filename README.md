@@ -1,22 +1,21 @@
 # zeleste
 
-The first two levels of [Celeste](https://en.wikipedia.org/wiki/Celeste_(video_game)), but on a Game Boy Advance.
-
+The first two levels of [Celeste](<https://en.wikipedia.org/wiki/Celeste_(video_game)>), but on a Game Boy Advance.
 
 https://github.com/user-attachments/assets/4bd118cf-0c27-497c-9c74-7f01db10c8f6
-
 
 You can play it online here: [braheezy.github.io/zeleste-web](https://braheezy.github.io/zeleste-web/).
 
 ## how
 
-I'd call this a demake but I didn't actually demake much. 
+I'd call this a demake but I didn't actually demake much.
 
 Naturally, there are a lot of data assets in a game. I'm not comfortable publicly hosting all these assets because of licensing so they are in private repository `zeleste-assets`. Most of the content in `tools` is about processing this data for the ROM to use.
 
-There are several interactive HTML tools that are critical in annotating and processing the data into something useful for the ROM and the Taskfile helps launch them. 
+There are several interactive HTML tools that are critical in annotating and processing the data into something useful for the ROM and the Taskfile helps launch them.
 
 ### backgrounds
+
 Backgrounds for levels were pulled from https://berrycamp.github.io/. The PNGs are cut into 8x8 pixel tiles, de-duplicated, and analyzed for color to pick palettes. They use `BG0` drawing mode on the GBA so it's efficient and has high parity. Celeste's natural resolution is 320x180 pixels, bigger than the 240x160 the GBA has, so this version has more camera scrolling going on.
 
 Backgrounds contain all the colliions, hazards, pits, and foreground elements too. These are managed and annotated with:
@@ -29,12 +28,11 @@ The player sprites for madeline, as well as all NPCs and collectibles, were take
 
 ### Madeline's hair
 
-In the original game, the madeline sprites are bald and the hair drawn procedurally. This GBA version does the same. The logic explained by [Noel here](https://www.reddit.com/r/gamedev/comments/9a0cfr/how_is_the_hair_in_celeste_made/) was very useful. 
+In the original game, the madeline sprites are bald and the hair drawn procedurally. This GBA version does the same. The logic explained by [Noel here](https://www.reddit.com/r/gamedev/comments/9a0cfr/how_is_the_hair_in_celeste_made/) was very useful.
 
 For sprite animations, sometimes hair needs to be shifted one or two pixels to maintain alignment, like when Madeline turns her head. This can be managed with:
 
     task hair
-
 
 ### music
 
@@ -51,7 +49,6 @@ I have never seen the source code for Celeste but I have played it a bunch. Ther
 - https://github.com/EXOK/Celeste64.git
 - https://github.com/iProgramMC/CelesteNES.git
 - https://github.com/IsaGoodFriend/Celeste-For-GBA.git
-
 
 ## disclaimer and licensing
 
@@ -101,3 +98,8 @@ zig build -Ddev-hud=true
 ```
 
 `zig build run` builds and opens the ROM in mGBA. Passing two arguments after `--` starts from a specific chapter and room for development.
+
+## Web build
+
+Run `zig build web` to assemble a static site with the current ROM and Zaza, or
+`task web:serve` to play it locally.

@@ -793,6 +793,8 @@ pub fn build(b: *std.Build) void {
 
     exe.step.step.dependOn(assets_step);
 
+    addWebsite(b);
+
     const mgba = b.addSystemCommand(&.{"/Applications/mGBA.app/Contents/MacOS/mGBA"});
     mgba.addArg("zig-out/zeleste.gba");
     mgba.step.dependOn(b.getInstallStep());
@@ -800,6 +802,29 @@ pub fn build(b: *std.Build) void {
     const run_step = b.step("run", "Builds and runs the ROM in mGBA");
     run_step.dependOn(&exe.step.step);
     run_step.dependOn(&mgba.step);
+}
+
+fn addWebsite(b: *std.Build) void {
+    const zaza = b.dependency("zaza", .{ .optimize = .ReleaseFast });
+    const web = b.step("web", "Build the Zeleste static website");
+    web.dependOn(&b.addInstallDirectory(.{
+        .source_dir = b.path("website"),
+        .install_dir = .prefix,
+        .install_subdir = "website",
+        .exclude_extensions = &.{"README.md"},
+    }).step);
+    web.dependOn(&b.addInstallDirectory(.{
+        .source_dir = zaza.namedLazyPath("web"),
+        .install_dir = .prefix,
+        .install_subdir = "website/web",
+    }).step);
+
+    const rom = b.addInstallFile(
+        .{ .cwd_relative = b.getInstallPath(.prefix, "zeleste.gba") },
+        "website/roms/zeleste.gba",
+    );
+    rom.step.dependOn(b.getInstallStep());
+    web.dependOn(&rom.step);
 }
 
 fn beginCachedPythonCommand(b: *std.Build, job: []const u8, script: []const u8) *std.Build.Step.Run {

@@ -4,9 +4,11 @@
     .fingerprint = 0xfd4baca3c599f2d6,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .zaza = .{ .path = "../../zaza" },
         .ziggba = .{
-            .url = "git+https://github.com/braheezy/ZigGBA#f96a87bc421c63fba3e3a918c5504989e6ae4a4f",
-            .hash = "ziggba-0.0.0-t2qCXv5vDgA-vienqfvJbHAxa6EnX5WvFk-emVFZKABO",
+            .path = "../../ziggba",
+            // .url = "git+https://github.com/braheezy/ZigGBA#bd80deb33185f692a48a90fe1063be3130874ead",
+            // .hash = "ziggba-0.0.0-t2qCXrE4EACoV-_cakRSAnqVvsBOCyWFIwEYBvhR9JRA",
         },
         .maxmod_zig = .{
             .url = "git+https://github.com/braheezy/maxmod-zig#ff3256527675d5c91679ad98be9fbc612b41c7b7",
@@ -21,6 +23,7 @@
         "build.zig",
         "build.zig.zon",
         "src",
+        "website",
         "PLAN.md",
     },
 }

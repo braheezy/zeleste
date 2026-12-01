@@ -40,3 +40,16 @@ tasks:
     desc: Open the chapter 1 room layout picker
     cmds:
       - python3 tools/city_layout_server.py
+
+  web:
+    desc: Build the Zeleste ROM and assemble a static site with Zaza
+    cmds:
+      - zig build web
+
+  web:serve:
+    desc: Build and serve the Zeleste website locally
+    vars:
+      PORT: '{{default "8000" .PORT}}'
+    cmds:
+      - task: web
+      - python3 -m http.server {{.PORT}} --bind 127.0.0.1 --directory zig-out/website
