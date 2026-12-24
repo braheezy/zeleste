@@ -4,7 +4,7 @@ The first two levels of [Celeste](<https://en.wikipedia.org/wiki/Celeste_(video_
 
 https://github.com/user-attachments/assets/4bd118cf-0c27-497c-9c74-7f01db10c8f6
 
-You can play it online here: [braheezy.github.io/zeleste-web](https://braheezy.github.io/zeleste-web/).
+You can play it online here: [braheezy.github.io/zeleste](https://braheezy.github.io/zeleste/).
 
 ## how
 
@@ -76,7 +76,7 @@ Inside `zeleste`, `assets` should point at that private asset directory:
 ln -s ../zeleste-assets assets
 ```
 
-Generate everything and build the ROM:
+Use Zig 0.17.0 to generate the assets and build the ROM.
 
 ```sh
 zig build
@@ -93,13 +93,14 @@ Useful commands:
 ```sh
 # Hardcodes path to mGBA on Mac
 zig build run
-zig build run -- 0 -1
+zig build run -Dchapter=0 -Droom=-1
 zig build -Ddev-hud=true
 ```
 
-`zig build run` builds and opens the ROM in mGBA. Passing two arguments after `--` starts from a specific chapter and room for development.
+`zig build run` builds and opens the ROM in mGBA. Passing both `-Dchapter` and `-Droom` starts from a specific chapter and room for development.
 
 ## Web build
 
 Run `zig build web` to assemble a static site with the current ROM and Zaza, or
-`task web:serve` to play it locally.
+`task web:serve` to play it locally. The [web build](website/README.md)
+uses Zig 0.16.0 for Zaza.

@@ -1,0 +1,13 @@
+.{
+    .name = .zeleste_web,
+    .version = "0.0.0",
+    .minimum_zig_version = "0.16.0",
+    .fingerprint = 0x79f2b2b6d27caf1,
+    .dependencies = .{
+        .zaza = .{
+            .url = "git+https://github.com/braheezy/zaza#56f570f6ff944150a0f679a81ba57f12a0e309e1",
+            .hash = "zaza-0.0.1-evhXaHKMSwDoVLznrP8k0zyMf0smnZuE6752aOLzeamx",
+        },
+    },
+    .paths = .{ "build.zig", "build.zig.zon" },
+}
