@@ -30,7 +30,7 @@ const room_index = level.roomIndexFor(level.chapter_index, "2") orelse rooms.len
 const origin = Origin{ .x = 194, .y = 49 };
 
 var counter: u8 = 0;
-var tiles: [tile_count]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+var tiles: [tile_count]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var uploaded_counter: u8 = 0xff;
 
 pub fn loadPalette() void {

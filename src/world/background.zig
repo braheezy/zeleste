@@ -18,9 +18,9 @@ var parallax_stream_room_index: usize = invalid_room_index;
 var parallax_stream_tile_x: i16 = -32768;
 var parallax_stream_tile_y: i16 = -32768;
 var parallax_tile_offset: u16 = 0;
-var static_wire_bg_tiles: [static_wire_bg_max_tiles]gba.display.Tile8Bpp align(4) = [_]gba.display.Tile8Bpp{gba.display.Tile8Bpp.init([_]u8{0} ** 64)} ** static_wire_bg_max_tiles;
+var static_wire_bg_tiles: [static_wire_bg_max_tiles]gba.display.Tile8Bpp align(4) = @splat(gba.display.Tile8Bpp.init(@splat(0)));
 var hidden_cover_group_count: usize = 0;
-var hidden_cover_revealed: [max_hidden_cover_groups]bool = [_]bool{false} ** max_hidden_cover_groups;
+var hidden_cover_revealed: [max_hidden_cover_groups]bool = @splat(false);
 
 pub fn resetRoomStream() void {
     bg_stream_room_index = invalid_room_index;

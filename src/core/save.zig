@@ -66,16 +66,16 @@ const SaveSlot = struct {
     respawn: Spawn = .{ .x = 0, .y = 0 },
     total_deaths: u32 = 0,
     playtime_frames: u32 = 0,
-    chapter_playtime_frames: [max_timed_chapters]u32 = [_]u32{0} ** max_timed_chapters,
+    chapter_playtime_frames: [max_timed_chapters]u32 = @splat(0),
     unlocked_chapters: u32 = 1,
     completed_chapters: u32 = 0,
     strawberry_count: u16 = 0,
     strawberry_one_ups: u16 = 0,
     strawberry_score: u32 = 0,
-    strawberry_flags: [collectibles.flag_word_count]u32 = [_]u32{0} ** collectibles.flag_word_count,
-    cassette_flags: [collectibles.cassette_flag_word_count]u32 = [_]u32{0} ** collectibles.cassette_flag_word_count,
-    crystal_heart_flags: [collectibles.crystal_heart_flag_word_count]u32 = [_]u32{0} ** collectibles.crystal_heart_flag_word_count,
-    golden_strawberry_flags: [collectibles.golden_strawberry_flag_word_count]u32 = [_]u32{0} ** collectibles.golden_strawberry_flag_word_count,
+    strawberry_flags: [collectibles.flag_word_count]u32 = @splat(0),
+    cassette_flags: [collectibles.cassette_flag_word_count]u32 = @splat(0),
+    crystal_heart_flags: [collectibles.crystal_heart_flag_word_count]u32 = @splat(0),
+    golden_strawberry_flags: [collectibles.golden_strawberry_flag_word_count]u32 = @splat(0),
     player_name: [player_name_len]u8 = default_player_name,
 };
 
@@ -121,7 +121,7 @@ const LoadedCopy = struct {
     generation: u32,
 };
 
-var slots: [slot_count]SaveSlot = [_]SaveSlot{.{}} ** slot_count;
+var slots: [slot_count]SaveSlot = @splat(.{});
 var active_slot: u8 = 0;
 var generation: u32 = 0;
 var loaded_copy_index: usize = 0;
@@ -152,7 +152,7 @@ pub fn init() void {
         loaded_copy_index = loaded.index;
         generation = loaded.generation;
     } else {
-        slots = [_]SaveSlot{.{}} ** slot_count;
+        slots = @splat(.{});
         active_slot = 0;
         generation = 0;
         loaded_copy_index = 0;
@@ -467,7 +467,7 @@ fn emptySlotSummary() SlotSummary {
 }
 
 fn normalizedPlayerName(name: []const u8) [player_name_len]u8 {
-    var out = [_]u8{0} ** player_name_len;
+    var out: [player_name_len]u8 = @splat(0);
     const limit = @min(name.len, player_name_len);
     var index: usize = 0;
     while (index < limit) : (index += 1) {
@@ -500,7 +500,7 @@ fn snapshotCollectibles(slot: *SaveSlot) void {
 }
 
 fn resetVolatileState() void {
-    slots = [_]SaveSlot{.{}} ** slot_count;
+    slots = @splat(.{});
     active_slot = 0;
     generation = 0;
     loaded_copy_index = 0;
@@ -912,7 +912,7 @@ fn writeSlot(base: usize, slot: SaveSlot) void {
 }
 
 fn readPlayerName(base: usize, out: *[player_name_len]u8) void {
-    var stored_name = [_]u8{0} ** player_name_len;
+    var stored_name: [player_name_len]u8 = @splat(0);
     var has_non_zero = false;
     var index: usize = 0;
     while (index < player_name_len) : (index += 1) {

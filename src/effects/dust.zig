@@ -37,8 +37,8 @@ const Particle = struct {
     break_smoke: bool = false,
 };
 
-var particles: [max_particles]Particle = [_]Particle{.{}} ** max_particles;
-var tiles: [max_particles]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** max_particles;
+var particles: [max_particles]Particle = @splat(.{});
+var tiles: [max_particles]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var last_drawn_slots: usize = 0;
 
 pub fn loadPalette() void {
@@ -156,7 +156,7 @@ pub fn update() void {
 }
 
 pub fn clear() void {
-    particles = [_]Particle{.{}} ** max_particles;
+    particles = @splat(.{});
     object_range.hide();
     last_drawn_slots = 0;
 }

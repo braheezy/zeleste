@@ -41,13 +41,13 @@ const LoadedPalette = enum(u8) {
     blue,
 };
 
-var tiles: [6]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** 6;
+var tiles: [6]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var loaded_palette: LoadedPalette = .invalid;
 
 pub fn loadTiles() void {
     loaded_palette = .invalid;
     loadPalette(.red);
-    tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** 6;
+    tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
     drawDisc(0, 3, 3, 3, 5);
     drawDisc(0, 3, 3, 2, 1);
     setTilePixel(0, 1, 2, 1);

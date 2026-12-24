@@ -85,5 +85,5 @@ fn loadFrame(animation: Animation, frame: u16) void {
         .quotes => &quotes_tiles_data,
         else => &idle_tiles_data,
     };
-    frame_cache.upload4Bpp(tile_range, @intFromEnum(animation), tile_data, safe_frame, tiles_per_frame);
+    frame_cache.upload4Bpp(tile_range, @backingInt(animation), tile_data, safe_frame, tiles_per_frame);
 }

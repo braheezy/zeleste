@@ -25,7 +25,7 @@ const font_masks_data align(4) = assets.bitmap_font_masks_data;
 const font_meta = assets.bitmap_font_meta;
 
 var screen_tiles: [screen_width_tiles * screen_height_tiles]gba.display.Tile8Bpp align(4) =
-    [_]gba.display.Tile8Bpp{gba.display.Tile8Bpp.init([_]u8{0} ** 64)} ** (screen_width_tiles * screen_height_tiles);
+    @splat(gba.display.Tile8Bpp.init(@splat(0)));
 
 pub fn loadCityNap() void {
     gba.display.hideAllObjects();

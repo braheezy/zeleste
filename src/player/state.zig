@@ -200,7 +200,7 @@ pub const State = struct {
     footstep_variant: u8 = 0,
     footstep_handle: mm.Sfxhand = 0,
     sfx_variant: u8 = 0,
-    hair_nodes: [hair_node_count]HairNode = [_]HairNode{.{}} ** hair_node_count,
+    hair_nodes: [hair_node_count]HairNode = @splat(.{}),
 };
 
 pub fn canStartInteraction(player: State) bool {

@@ -158,15 +158,15 @@ const TrailPoint = struct {
     y: i16 = 0,
 };
 
-var loaded: [max_loaded]Berry = [_]Berry{.{}} ** max_loaded;
+var loaded: [max_loaded]Berry = @splat(.{});
 var loaded_count: usize = 0;
-var carried: [max_carried]Carried = [_]Carried{.{}} ** max_carried;
+var carried: [max_carried]Carried = @splat(.{});
 var carried_count: usize = 0;
-var collect_effects: [collect_effect_capacity]CollectEffect = [_]CollectEffect{.{}} ** collect_effect_capacity;
+var collect_effects: [collect_effect_capacity]CollectEffect = @splat(.{});
 var collect_effect_count: usize = 0;
-var score_effects: [score_effect_capacity]ScoreEffect = [_]ScoreEffect{.{}} ** score_effect_capacity;
+var score_effects: [score_effect_capacity]ScoreEffect = @splat(.{});
 var score_effect_count: usize = 0;
-var carried_trail: [carry_trail_capacity]TrailPoint = [_]TrailPoint{.{}} ** carry_trail_capacity;
+var carried_trail: [carry_trail_capacity]TrailPoint = @splat(.{});
 var carried_trail_head: usize = 0;
 var carried_trail_count: usize = 0;
 var safe_ground_streak: u8 = 0;
@@ -176,21 +176,21 @@ var previous_player_grounded: bool = false;
 var wingflap_variant: u8 = 0;
 var idle_frame_cache: gba.display.ObjectTileFrameCache4Bpp = .{};
 var flap_frame_cache: gba.display.ObjectTileFrameCache4Bpp = .{};
-var collect_frame_caches: [collect_slot_count]gba.display.ObjectTileFrameCache4Bpp = [_]gba.display.ObjectTileFrameCache4Bpp{.{}} ** collect_slot_count;
+var collect_frame_caches: [collect_slot_count]gba.display.ObjectTileFrameCache4Bpp = @splat(.{});
 var ghost_idle_frame_cache: gba.display.ObjectTileFrameCache4Bpp = .{};
 var ghost_flap_frame_cache: gba.display.ObjectTileFrameCache4Bpp = .{};
-var ghost_collect_frame_caches: [collect_slot_count]gba.display.ObjectTileFrameCache4Bpp = [_]gba.display.ObjectTileFrameCache4Bpp{.{}} ** collect_slot_count;
-var score_frame_caches: [score_slot_count]gba.display.ObjectTileFrameCache4Bpp = [_]gba.display.ObjectTileFrameCache4Bpp{.{}} ** score_slot_count;
+var ghost_collect_frame_caches: [collect_slot_count]gba.display.ObjectTileFrameCache4Bpp = @splat(.{});
+var score_frame_caches: [score_slot_count]gba.display.ObjectTileFrameCache4Bpp = @splat(.{});
 var loaded_main_palette: PaletteVariant = .invalid;
 var loaded_collect_palette: PaletteVariant = .invalid;
 var last_drawn_objects: usize = 0;
 
 pub fn load(room_index: usize) void {
-    loaded = [_]Berry{.{}} ** max_loaded;
+    loaded = @splat(.{});
     loaded_count = 0;
-    collect_effects = [_]CollectEffect{.{}} ** collect_effect_capacity;
+    collect_effects = @splat(.{});
     collect_effect_count = 0;
-    score_effects = [_]ScoreEffect{.{}} ** score_effect_capacity;
+    score_effects = @splat(.{});
     score_effect_count = 0;
     safe_ground_streak = 0;
     hideObjects();
@@ -332,7 +332,7 @@ pub fn hideObjects() void {
 }
 
 pub fn clearCarried() void {
-    carried = [_]Carried{.{}} ** max_carried;
+    carried = @splat(.{});
     carried_count = 0;
     clearCarriedTrail();
     safe_ground_streak = 0;
@@ -724,7 +724,7 @@ fn startCollectEffect(x: i32, y: i32, ghost: bool) void {
 }
 
 fn nextCollectSlot() u8 {
-    var used = [_]bool{false} ** collect_slot_count;
+    var used: [collect_slot_count]bool = @splat(false);
     var index: usize = 0;
     while (index < collect_effect_count) : (index += 1) {
         const effect = collect_effects[index];
@@ -740,7 +740,7 @@ fn nextCollectSlot() u8 {
 }
 
 fn nextScoreSlot() u8 {
-    var used = [_]bool{false} ** score_slot_count;
+    var used: [score_slot_count]bool = @splat(false);
     var index: usize = 0;
     while (index < score_effect_count) : (index += 1) {
         const effect = score_effects[index];
@@ -916,11 +916,11 @@ fn scoreSlotOffset(slot: usize) u16 {
 fn invalidateFrames() void {
     idle_frame_cache.invalidate();
     flap_frame_cache.invalidate();
-    collect_frame_caches = [_]gba.display.ObjectTileFrameCache4Bpp{.{}} ** collect_slot_count;
+    collect_frame_caches = @splat(.{});
     ghost_idle_frame_cache.invalidate();
     ghost_flap_frame_cache.invalidate();
-    ghost_collect_frame_caches = [_]gba.display.ObjectTileFrameCache4Bpp{.{}} ** collect_slot_count;
-    score_frame_caches = [_]gba.display.ObjectTileFrameCache4Bpp{.{}} ** score_slot_count;
+    ghost_collect_frame_caches = @splat(.{});
+    score_frame_caches = @splat(.{});
 }
 
 fn loopFrame(anim_counter: u16, frame_count: u16, frame_ticks: u16) u16 {

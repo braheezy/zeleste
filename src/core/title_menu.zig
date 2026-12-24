@@ -26,7 +26,7 @@ const blink_period_frames: u16 = 96;
 const blink_visible_frames: u16 = 62;
 
 var screen_tiles: [screen_tile_count]gba.display.Tile8Bpp align(4) =
-    [_]gba.display.Tile8Bpp{gba.display.Tile8Bpp.init([_]u8{0} ** 64)} ** screen_tile_count;
+    @splat(gba.display.Tile8Bpp.init(@splat(0)));
 
 pub fn showAndWait() void {
     loadScreen();

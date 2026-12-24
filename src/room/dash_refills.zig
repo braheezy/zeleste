@@ -53,14 +53,14 @@ const Refill = struct {
     sound_index: u8 = 0,
 };
 
-var refills: [max_refills]Refill = [_]Refill{.{}} ** max_refills;
+var refills: [max_refills]Refill = @splat(.{});
 var refill_count: usize = 0;
 var last_drawn_objects: usize = 0;
 var room_collect_count: u8 = 0;
 var shake_timer: u8 = 0;
 
 pub fn load(room_index: usize) void {
-    refills = [_]Refill{.{}} ** max_refills;
+    refills = @splat(.{});
     refill_count = 0;
     room_collect_count = 0;
     shake_timer = 0;

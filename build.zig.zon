@@ -2,24 +2,15 @@
     .name = .zeleste,
     .version = "0.0.0",
     .fingerprint = 0xfd4baca3c599f2d6,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.0",
     .dependencies = .{
         .ziggba = .{
-            .path = "../../ziggba",
-            // .url = "git+https://github.com/braheezy/ZigGBA#bd80deb33185f692a48a90fe1063be3130874ead",
-            // .hash = "ziggba-0.0.0-t2qCXrE4EACoV-_cakRSAnqVvsBOCyWFIwEYBvhR9JRA",
-        },
-        .maxmod_zig = .{
-            .url = "git+https://github.com/braheezy/maxmod-zig#ff3256527675d5c91679ad98be9fbc612b41c7b7",
-            .hash = "maxmod_zig-0.0.0-QJRpsfdjAwD8BI0hR6VWpPI5Bls7xikqdkDDMBCQgdiq",
+            .url = "git+https://github.com/braheezy/ZigGBA#55ddee78dca402dbce3afe7b1e05a01fd4444260",
+            .hash = "ziggba-0.1.0-t2qCXquLEAD_Ik6KmGNUEnLuhmn6zp2UhfOmt7gdexqr",
         },
         .mmutil_zig = .{
-            .url = "git+https://github.com/braheezy/mmutil-zig#e92b5fe3638ea1e39891356de07d68c0927f188f",
-            .hash = "mmutil_zig-0.0.0-y590hZAJAABq_AMp0EERZvf34RbJaQYmt8w2ie-QyqT5",
-        },
-        .zaza = .{
-            .url = "git+https://github.com/braheezy/zaza#a2fd9f322a4a1a30a88282581ce7ec88162fa491",
-            .hash = "zaza-0.0.1-evhXaJd0KwBBKXKKf6rf8h628pF2-CBi00i_7Nab8iGa",
+            .url = "git+https://github.com/braheezy/mmutil-zig#e318efe1902fe72a2cdda724aaecab95314ab9c0",
+            .hash = "mmutil_zig-0.0.0-y590hU8KAACgKPjPzzvQrHdYfKc_s2YfUW9LRsNZzF1h",
         },
     },
     .paths = .{
@@ -27,6 +18,7 @@
         "build.zig.zon",
         "src",
         "website",
+        "web-build",
         "PLAN.md",
     },
 }

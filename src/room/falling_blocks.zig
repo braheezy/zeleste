@@ -84,7 +84,7 @@ pub const Block = struct {
 
 pub const UpdateResult = struct {
     killed_player: bool = false,
-    snow_blocks: [max_blocks]Block = [_]Block{.{}} ** max_blocks,
+    snow_blocks: [max_blocks]Block = @splat(.{}),
     snow_count: usize = 0,
 
     fn addSnow(result: *UpdateResult, block: Block) void {
@@ -96,10 +96,10 @@ pub const UpdateResult = struct {
 
 const rooms = level.rooms;
 
-var blocks: [max_blocks]Block = [_]Block{.{}} ** max_blocks;
+var blocks: [max_blocks]Block = @splat(.{});
 var block_count: usize = 0;
-var landed_masks: [rooms.len]u8 = [_]u8{0} ** rooms.len;
-var landed_y: [rooms.len][max_blocks]i16 = [_][max_blocks]i16{[_]i16{0} ** max_blocks} ** rooms.len;
+var landed_masks: [rooms.len]u8 = @splat(0);
+var landed_y: [rooms.len][max_blocks]i16 = @splat(@splat(0));
 var last_drawn_objects: usize = 0;
 var room_visuals_loaded: bool = false;
 var active_room_index: usize = 0;
@@ -136,7 +136,7 @@ pub fn loadGraphics(room_index: usize) void {
 }
 
 pub fn load(room_index: usize) void {
-    blocks = [_]Block{.{}} ** max_blocks;
+    blocks = @splat(.{});
     block_count = 0;
     room_visuals_loaded = false;
     active_room_index = room_index;

@@ -59,7 +59,7 @@ const State = struct {
     emit_total: u8 = 0,
     follow_camera: bool = false,
     continuous: bool = false,
-    particles: [object_count]Particle = [_]Particle{.{}} ** object_count,
+    particles: [object_count]Particle = @splat(.{}),
 };
 
 var state: State = .{};
@@ -80,7 +80,7 @@ pub fn startFromCutscene(cutscene: *const GrannyCutscene, source_room_index: usi
         .emit_total = emit_total,
         .follow_camera = follow_camera,
         .continuous = continuous,
-        .particles = [_]Particle{.{}} ** object_count,
+        .particles = @splat(.{}),
     };
     loadTiles();
     spawnInitialParticles();
@@ -174,7 +174,7 @@ fn retargetToView(room_index: usize, camera: Camera) void {
     state.timer = 0;
     state.emitted = 0;
     state.emit_total = 0;
-    state.particles = [_]Particle{.{}} ** object_count;
+    state.particles = @splat(.{});
     loadTiles();
     spawnInitialParticles();
 }

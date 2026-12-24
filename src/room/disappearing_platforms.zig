@@ -70,13 +70,13 @@ const Contact = struct {
     holding: bool = false,
 };
 
-var platforms: [max_platforms]Platform = [_]Platform{.{}} ** max_platforms;
+var platforms: [max_platforms]Platform = @splat(.{});
 var platform_count: usize = 0;
-var outline_tiles: [outline_tile_count]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** outline_tile_count;
+var outline_tiles: [outline_tile_count]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var last_drawn_objects: usize = 0;
 
 pub fn load(room_index: usize) void {
-    platforms = [_]Platform{.{}} ** max_platforms;
+    platforms = @splat(.{});
     platform_count = 0;
     hideObjects();
 
@@ -399,7 +399,7 @@ fn variantFor(platform: Platform, col: usize, row: usize) u10 {
 }
 
 fn loadOutlineTiles() void {
-    outline_tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** outline_tile_count;
+    outline_tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
     var mask: usize = 0;
     while (mask < outline_tile_count) : (mask += 1) {
         drawOutlineTile(@intCast(mask));

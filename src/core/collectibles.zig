@@ -13,14 +13,14 @@ pub const cassette_flag_word_count = (max_cassettes + flags_per_word - 1) / flag
 pub const crystal_heart_flag_word_count = (max_crystal_hearts + flags_per_word - 1) / flags_per_word;
 pub const golden_strawberry_flag_word_count = (max_golden_strawberries + flags_per_word - 1) / flags_per_word;
 
-var strawberry_flags: [flag_word_count]u32 = [_]u32{0} ** flag_word_count;
-var cassette_flags: [cassette_flag_word_count]u32 = [_]u32{0} ** cassette_flag_word_count;
-var crystal_heart_flags: [crystal_heart_flag_word_count]u32 = [_]u32{0} ** crystal_heart_flag_word_count;
-var golden_strawberry_flags: [golden_strawberry_flag_word_count]u32 = [_]u32{0} ** golden_strawberry_flag_word_count;
-var run_start_strawberry_flags: [flag_word_count]u32 = [_]u32{0} ** flag_word_count;
-var run_start_cassette_flags: [cassette_flag_word_count]u32 = [_]u32{0} ** cassette_flag_word_count;
-var run_start_crystal_heart_flags: [crystal_heart_flag_word_count]u32 = [_]u32{0} ** crystal_heart_flag_word_count;
-var run_start_golden_strawberry_flags: [golden_strawberry_flag_word_count]u32 = [_]u32{0} ** golden_strawberry_flag_word_count;
+var strawberry_flags: [flag_word_count]u32 = @splat(0);
+var cassette_flags: [cassette_flag_word_count]u32 = @splat(0);
+var crystal_heart_flags: [crystal_heart_flag_word_count]u32 = @splat(0);
+var golden_strawberry_flags: [golden_strawberry_flag_word_count]u32 = @splat(0);
+var run_start_strawberry_flags: [flag_word_count]u32 = @splat(0);
+var run_start_cassette_flags: [cassette_flag_word_count]u32 = @splat(0);
+var run_start_crystal_heart_flags: [crystal_heart_flag_word_count]u32 = @splat(0);
+var run_start_golden_strawberry_flags: [golden_strawberry_flag_word_count]u32 = @splat(0);
 var strawberry_count: u16 = 0;
 var strawberry_score: u32 = 0;
 var strawberry_one_ups: u16 = 0;
@@ -233,14 +233,14 @@ pub fn restoreGoldenStrawberries(flags: *const [golden_strawberry_flag_word_coun
 }
 
 pub fn resetSession() void {
-    strawberry_flags = [_]u32{0} ** flag_word_count;
-    cassette_flags = [_]u32{0} ** cassette_flag_word_count;
-    crystal_heart_flags = [_]u32{0} ** crystal_heart_flag_word_count;
-    golden_strawberry_flags = [_]u32{0} ** golden_strawberry_flag_word_count;
-    run_start_strawberry_flags = [_]u32{0} ** flag_word_count;
-    run_start_cassette_flags = [_]u32{0} ** cassette_flag_word_count;
-    run_start_crystal_heart_flags = [_]u32{0} ** crystal_heart_flag_word_count;
-    run_start_golden_strawberry_flags = [_]u32{0} ** golden_strawberry_flag_word_count;
+    strawberry_flags = @splat(0);
+    cassette_flags = @splat(0);
+    crystal_heart_flags = @splat(0);
+    golden_strawberry_flags = @splat(0);
+    run_start_strawberry_flags = @splat(0);
+    run_start_cassette_flags = @splat(0);
+    run_start_crystal_heart_flags = @splat(0);
+    run_start_golden_strawberry_flags = @splat(0);
     strawberry_count = 0;
     strawberry_score = 0;
     strawberry_one_ups = 0;

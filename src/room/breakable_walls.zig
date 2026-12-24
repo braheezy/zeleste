@@ -89,15 +89,15 @@ const Wall = struct {
     source_index: u8 = 0,
 };
 
-var walls: [max_walls]Wall = [_]Wall{.{}} ** max_walls;
+var walls: [max_walls]Wall = @splat(.{});
 var wall_count: usize = 0;
 var loaded_room_index: usize = invalid_room_index;
-var broken_masks: [rooms.len]u16 = [_]u16{0} ** rooms.len;
+var broken_masks: [rooms.len]u16 = @splat(0);
 var impact_shake_timer: u8 = 0;
 var last_drawn_objects: usize = 0;
 
 pub fn load(room_index: usize) void {
-    walls = [_]Wall{.{}} ** max_walls;
+    walls = @splat(.{});
     wall_count = 0;
     loaded_room_index = room_index;
     impact_shake_timer = 0;

@@ -84,9 +84,9 @@ const advance_indicator_height: i16 = 3;
 const advance_indicator_bob_ticks: u16 = 32;
 
 var visible: bool = false;
-var tiles: [tile_count]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
-var text_tiles_dirty: [tile_count]bool = [_]bool{false} ** tile_count;
-var upload_tiles_dirty: [tile_count]bool = [_]bool{false} ** tile_count;
+var tiles: [tile_count]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
+var text_tiles_dirty: [tile_count]bool = @splat(false);
+var upload_tiles_dirty: [tile_count]bool = @splat(false);
 var textbox_tiles_loaded: bool = false;
 var active_textbox_skin: TextboxSkin = .prologue;
 var loaded_textbox_skin: TextboxSkin = .prologue;
@@ -129,7 +129,7 @@ pub fn renderPage(page: CutsceneDialoguePage, dialogue_index: u8, dialogue_offse
         cache.rendered_offset == dialogue_offset and
         cache.rendered_portrait == effectivePortrait(page);
     if (same_page and cache.rendered_reveal_offset <= reveal_end) {
-        upload_tiles_dirty = [_]bool{false} ** tile_count;
+        upload_tiles_dirty = @splat(false);
         text_mod.drawWrappedBetween(setPixel, width, page.text, dialogue_offset, cache.rendered_reveal_offset, reveal_end, layout.text_start_x, body_y, layout.max_chars, text_max_lines, body_text_color);
         uploadDirtyTextTiles();
         cache.rendered_reveal_offset = reveal_end;
@@ -164,8 +164,8 @@ pub fn resetTextboxGraphics() void {
     loadTextboxPalette();
     loadStaticTextboxTiles();
     gba.display.memcpyObjectTiles4Bpp(base_tile, &tiles);
-    text_tiles_dirty = [_]bool{false} ** tile_count;
-    upload_tiles_dirty = [_]bool{false} ** tile_count;
+    text_tiles_dirty = @splat(false);
+    upload_tiles_dirty = @splat(false);
     textbox_tiles_loaded = true;
     loaded_textbox_skin = active_textbox_skin;
     advance_indicator_visible = false;
@@ -232,7 +232,7 @@ fn speakerNameColor(speaker: []const u8) u8 {
 }
 
 fn clearTiles() void {
-    tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+    tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 }
 
 fn loadTextboxPalette() void {
@@ -264,7 +264,7 @@ fn textboxTileData() *const [tile_count]gba.display.Tile4Bpp {
 }
 
 fn beginTextTileUpdate() void {
-    upload_tiles_dirty = [_]bool{false} ** tile_count;
+    upload_tiles_dirty = @splat(false);
     var index: usize = 0;
     while (index < tile_count) : (index += 1) {
         if (!text_tiles_dirty[index]) continue;

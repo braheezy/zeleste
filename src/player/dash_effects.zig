@@ -44,8 +44,8 @@ const Burst = struct {
     flip_y: bool = false,
 };
 
-var tiles: [tile_count]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
-var afterimages: [afterimage_count]Afterimage = [_]Afterimage{.{}} ** afterimage_count;
+var tiles: [tile_count]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
+var afterimages: [afterimage_count]Afterimage = @splat(.{});
 var burst: Burst = .{};
 
 pub fn loadPalettes() void {
@@ -125,7 +125,7 @@ pub fn update() void {
 }
 
 pub fn clear() void {
-    afterimages = [_]Afterimage{.{}} ** afterimage_count;
+    afterimages = @splat(.{});
     burst = .{};
     var index: usize = 0;
     while (index < afterimage_count) : (index += 1) {
@@ -184,7 +184,7 @@ fn fillShadowPalette(bank: u4, dark: gba.ColorRgb555, mid: gba.ColorRgb555, ligh
 }
 
 fn writeTile(dir_x: i16, dir_y: i16) void {
-    tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+    tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 
     const sx: i16 = if (dir_x == 0 and dir_y == 0) 1 else dir_x;
     const sy: i16 = dir_y;

@@ -10,7 +10,6 @@ const base_tile: u10 = @intCast(obj_vram.debug_fps.start);
 const screen_width = 240;
 
 var palette_bank: u4 = 0;
-var digit_tiles: [10]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** 10;
 var last_timer: u16 = 0;
 var tick_accum: u32 = 0;
 var frame_count: u16 = 0;
@@ -22,29 +21,6 @@ pub fn init(object_palette_bank: u4) void {
     if (!enabled) return;
     palette_bank = object_palette_bank;
 
-    digit_tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** 10;
-    const rows = [_][7]u8{
-        .{ 0b11111, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b11111 },
-        .{ 0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110 },
-        .{ 0b11110, 0b00001, 0b00001, 0b11110, 0b10000, 0b10000, 0b11111 },
-        .{ 0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110 },
-        .{ 0b10010, 0b10010, 0b10010, 0b11111, 0b00010, 0b00010, 0b00010 },
-        .{ 0b11111, 0b10000, 0b10000, 0b11110, 0b00001, 0b00001, 0b11110 },
-        .{ 0b01111, 0b10000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110 },
-        .{ 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000 },
-        .{ 0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110 },
-        .{ 0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00001, 0b11110 },
-    };
-    for (rows, 0..) |digit_rows, digit| {
-        for (digit_rows, 0..) |row, y| {
-            var x: usize = 0;
-            while (x < 5) : (x += 1) {
-                if ((row & (@as(u8, 1) << @intCast(4 - x))) != 0) {
-                    setDigitPixel(digit, @intCast(x + 1), @intCast(y), 1);
-                }
-            }
-        }
-    }
     uploadTiles();
     gba.timers[timer_index] = gba.Timer.init(0, .{});
     gba.timers[timer_index] = gba.Timer.init(0, .{
@@ -99,22 +75,41 @@ fn drawDigit(slot: usize, digit: u8) void {
     });
 }
 
-fn setDigitPixel(digit: usize, x: u8, y: u8, color: u8) void {
-    const byte_index = @as(usize, y) * 4 + @as(usize, x) / 2;
-    if ((x & 1) == 0) {
-        digit_tiles[digit].data_8[byte_index] = (digit_tiles[digit].data_8[byte_index] & 0xf0) | color;
-    } else {
-        digit_tiles[digit].data_8[byte_index] = (digit_tiles[digit].data_8[byte_index] & 0x0f) | (@as(u8, color) << 4);
+// Keep the fixed FPS glyphs in ROM to leave work RAM available for gameplay.
+const digit_tiles: [10]gba.display.Tile4Bpp align(4) = blk: {
+    @setEvalBranchQuota(3000);
+    const rows = [_][7]u8{
+        .{ 0b11111, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b11111 },
+        .{ 0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110 },
+        .{ 0b11110, 0b00001, 0b00001, 0b11110, 0b10000, 0b10000, 0b11111 },
+        .{ 0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110 },
+        .{ 0b10010, 0b10010, 0b10010, 0b11111, 0b00010, 0b00010, 0b00010 },
+        .{ 0b11111, 0b10000, 0b10000, 0b11110, 0b00001, 0b00001, 0b11110 },
+        .{ 0b01111, 0b10000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110 },
+        .{ 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000 },
+        .{ 0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110 },
+        .{ 0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00001, 0b11110 },
+    };
+    var tiles: [10]gba.display.Tile4Bpp = @splat(.{ .data_32 = @splat(0) });
+    for (rows, 0..) |digit_rows, digit| {
+        for (digit_rows, 0..) |row, y| {
+            for (0..5) |x| {
+                if (row & (1 << (4 - x)) != 0) {
+                    tiles[digit].data_32[y] |= 1 << (4 * (x + 1));
+                }
+            }
+        }
     }
-}
+    break :blk tiles;
+};
 
 fn uploadTiles() void {
     gba.display.memcpyObjectTiles4Bpp(base_tile, &digit_tiles);
 }
 
 fn hideObjects() void {
-    gba.display.objects[first_object] = gba.display.Object.initHidden();
-    gba.display.objects[first_object + 1] = gba.display.Object.initHidden();
+    gba.display.objects[first_object].mode = .hidden;
+    gba.display.objects[first_object + 1].mode = .hidden;
 }
 
 fn objX(x: i16) u9 {

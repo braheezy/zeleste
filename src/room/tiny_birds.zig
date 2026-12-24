@@ -217,17 +217,17 @@ const heart_solution = [_]DashStep{
     .{ .x = -1, .y = -1 },
 };
 
-var birds: [max_birds]Bird = [_]Bird{.{}} ** max_birds;
-var puzzle_birds: [max_puzzle_birds]PuzzleBird = [_]PuzzleBird{.{}} ** max_puzzle_birds;
-var formation_start_positions: [max_puzzle_birds]PixelPoint = [_]PixelPoint{.{ .x = 0, .y = 0 }} ** max_puzzle_birds;
+var birds: [max_birds]Bird = @splat(.{});
+var puzzle_birds: [max_puzzle_birds]PuzzleBird = @splat(.{});
+var formation_start_positions: [max_puzzle_birds]PixelPoint = @splat(.{ .x = 0, .y = 0 });
 var antenna_tip: ?AntennaTipStart = null;
-var antenna_tip_tiles: [antenna_tip_tile_count]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** antenna_tip_tile_count;
+var antenna_tip_tiles: [antenna_tip_tile_count]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var bird_count: usize = 0;
 var puzzle_bird_count: usize = 0;
 var puzzle_timer: u16 = 0;
 var active_room_index: usize = rooms.len;
 var triggered_group_mask: u16 = 0;
-var flown_group_masks: [rooms.len]u16 = [_]u16{0} ** rooms.len;
+var flown_group_masks: [rooms.len]u16 = @splat(0);
 var puzzle_center: PixelPoint = .{ .x = 0, .y = 0 };
 var heart_phase: HeartPhase = .unavailable;
 var heart_timer: u16 = 0;
@@ -250,8 +250,8 @@ var heart_title_visible: bool = false;
 var heart_blend_active: bool = false;
 
 pub fn load(room_index: usize, starts: []const Start, puzzle_starts: []const PuzzleStart, maybe_antenna_tip: ?AntennaTipStart) void {
-    birds = [_]Bird{.{}} ** max_birds;
-    puzzle_birds = [_]PuzzleBird{.{}} ** max_puzzle_birds;
+    birds = @splat(.{});
+    puzzle_birds = @splat(.{});
     antenna_tip = null;
     bird_count = 0;
     puzzle_bird_count = 0;
@@ -276,7 +276,7 @@ pub fn load(room_index: usize, starts: []const Start, puzzle_starts: []const Puz
             .y = pixelToFixed(start.y),
             .vx = start.vx,
             .vy = start.vy,
-            .variant = @intFromEnum(start.variant),
+            .variant = @backingInt(start.variant),
             .group = start.group,
             .phase = start.phase,
         };
@@ -453,7 +453,7 @@ fn loadGraphics(include_puzzle_palette: bool) void {
 }
 
 fn resetHeartState() void {
-    formation_start_positions = [_]PixelPoint{.{ .x = 0, .y = 0 }} ** max_puzzle_birds;
+    formation_start_positions = @splat(.{ .x = 0, .y = 0 });
     heart_phase = .unavailable;
     heart_timer = 0;
     heart_solution_index = 0;
@@ -734,7 +734,7 @@ fn loadPuzzlePalette() void {
 }
 
 fn loadAntennaTipTiles() void {
-    antenna_tip_tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** antenna_tip_tile_count;
+    antenna_tip_tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
     for (antenna_tip_lights, 0..) |light, index| {
         drawAntennaTipTile(index, antennaTipPaletteIndex(light));
     }
@@ -1233,7 +1233,7 @@ fn lerpI16(start: i16, end: i16, step: u16, total: u16) i16 {
 }
 
 fn puzzleVariantIndex(color: PuzzleColor) u8 {
-    return @intFromEnum(switch (color) {
+    return @backingInt(switch (color) {
         .white => Variant.cyan,
         .purple => Variant.red,
         .blue => Variant.blue,

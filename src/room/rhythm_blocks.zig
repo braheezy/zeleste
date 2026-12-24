@@ -47,14 +47,14 @@ const Block = struct {
     color: Color = .blue,
 };
 
-var blocks: [max_blocks]Block = [_]Block{.{}} ** max_blocks;
+var blocks: [max_blocks]Block = @splat(.{});
 var block_count: usize = 0;
 var timer: u16 = 0;
-var tiles: [tile_count]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+var tiles: [tile_count]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var last_drawn_objects: usize = 0;
 
 pub fn load(room_index: usize) void {
-    blocks = [_]Block{.{}} ** max_blocks;
+    blocks = @splat(.{});
     block_count = 0;
     timer = 0;
     hideObjects();
@@ -317,7 +317,7 @@ fn loadPalette() void {
 }
 
 fn buildTiles() void {
-    tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+    tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
     buildVariant(0, .blue, true);
     buildVariant(tiles_per_variant, .blue, false);
     buildVariant(tiles_per_variant * 2, .pink, true);

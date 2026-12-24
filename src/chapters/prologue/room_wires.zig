@@ -29,12 +29,12 @@ const Chunk = struct {
     sag: u8 = 0,
 };
 
-var chunks: [max_chunks]Chunk = [_]Chunk{.{}} ** max_chunks;
+var chunks: [max_chunks]Chunk = @splat(.{});
 var chunk_count: usize = 0;
 var disable_drawing_for_perf_test: bool = false;
 
 pub fn load(room_index: usize, bridge_active: bool) void {
-    chunks = [_]Chunk{.{}} ** max_chunks;
+    chunks = @splat(.{});
     chunk_count = 0;
     hideObjects(bridge_active);
 

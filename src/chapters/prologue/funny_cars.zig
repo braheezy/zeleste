@@ -36,7 +36,7 @@ const Car = struct {
     pressed: bool = false,
 };
 
-var cars: [max_cars]Car = [_]Car{.{}} ** max_cars;
+var cars: [max_cars]Car = @splat(.{});
 var car_count: usize = 0;
 
 pub fn loadGraphics() void {
@@ -45,7 +45,7 @@ pub fn loadGraphics() void {
 }
 
 pub fn load(room_index: usize, first_object: usize) void {
-    cars = [_]Car{.{}} ** max_cars;
+    cars = @splat(.{});
     car_count = 0;
     hideObjects(first_object);
 

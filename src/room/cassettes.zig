@@ -74,7 +74,7 @@ const ReturnState = struct {
     draw_y: i16 = 0,
 };
 
-var cassettes: [max_cassettes]Cassette = [_]Cassette{.{}} ** max_cassettes;
+var cassettes: [max_cassettes]Cassette = @splat(.{});
 var cassette_count: usize = 0;
 var last_drawn_objects: usize = 0;
 var frame_cache: gba.display.ObjectTileVariantFrameCache4Bpp = .{};
@@ -84,7 +84,7 @@ var return_state: ReturnState = .{};
 var bg_darkened = false;
 
 pub fn load(room_index: usize) void {
-    cassettes = [_]Cassette{.{}} ** max_cassettes;
+    cassettes = @splat(.{});
     cassette_count = 0;
     return_state = .{};
     invalidateFrame();

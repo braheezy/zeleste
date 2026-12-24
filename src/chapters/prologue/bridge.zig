@@ -109,7 +109,7 @@ const Ending = struct {
     end_index: usize = max_chunks,
 };
 
-var chunks: [max_chunks]Chunk = [_]Chunk{.{}} ** max_chunks;
+var chunks: [max_chunks]Chunk = @splat(.{});
 var chunk_count: usize = 0;
 var drawn_object_count: usize = 0;
 var bridge_active: bool = false;
@@ -124,7 +124,7 @@ var ending_start_index: usize = max_chunks;
 var ending: Ending = .{};
 
 pub fn load(room_index: usize, active_room: bool) void {
-    chunks = [_]Chunk{.{}} ** max_chunks;
+    chunks = @splat(.{});
     chunk_count = 0;
     drawn_object_count = 0;
     bridge_active = active_room;

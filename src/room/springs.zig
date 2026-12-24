@@ -60,12 +60,12 @@ const Spring = struct {
     cooldown: u8 = 0,
 };
 
-var springs: [max_springs]Spring = [_]Spring{.{}} ** max_springs;
+var springs: [max_springs]Spring = @splat(.{});
 var spring_count: usize = 0;
 var last_drawn_objects: usize = 0;
 
 pub fn load(room_index: usize) void {
-    springs = [_]Spring{.{}} ** max_springs;
+    springs = @splat(.{});
     spring_count = 0;
     hideObjects();
 

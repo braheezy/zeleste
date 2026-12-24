@@ -35,10 +35,10 @@ pub const object = 34;
 const node_count = player_mod.hair_node_count;
 const sprite_size = player_mod.hair_sprite_size;
 
-var hair_pixels: [sprite_size * sprite_size]u8 = [_]u8{0} ** (sprite_size * sprite_size);
-var hair_tiles: [4]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** 4;
-var bang_pixels: [64]u8 = [_]u8{0} ** 64;
-var bang_tiles: [1]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** 1;
+var hair_pixels: [sprite_size * sprite_size]u8 = @splat(0);
+var hair_tiles: [4]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
+var bang_pixels: [64]u8 = @splat(0);
+var bang_tiles: [1]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 
 const PaletteMode = enum(u8) {
     invalid,

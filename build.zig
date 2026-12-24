@@ -6,8 +6,6 @@ var asset_progress_reset_step: ?*std.Build.Step = null;
 
 pub fn build(b: *std.Build) void {
     const mmutil_dep = b.dependency("mmutil_zig", .{});
-    const maxmod_dep = b.dependency("maxmod_zig", .{});
-    const maxmod_mod = maxmod_dep.module("maxmod");
 
     const gba_b = ziggba.GbaBuild.create(b);
     const start_args = parseStartArgs(b);
@@ -15,6 +13,7 @@ pub fn build(b: *std.Build) void {
 
     const exe = gba_b.addExecutable(.{
         .name = "zeleste",
+        .build_options = .{ .audio = .{} },
         .root_source_file = b.path("src/main.zig"),
     });
     const build_options = b.addOptions();
@@ -29,36 +28,34 @@ pub fn build(b: *std.Build) void {
     build_options.addOption(u16, "player_deathup_first_frame", player_death_animations.deathup_first_frame);
     build_options.addOption(u16, "player_deathup_frame_count", player_death_animations.deathup_frame_count);
     exe.step.root_module.addOptions("build_options", build_options);
-    exe.step.root_module.addImport("maxmod", maxmod_mod);
-    maxmod_mod.addImport("gba", exe.gba_module);
 
     const assets_step = b.step("assets", "Build generated game assets");
     const ensure_generated_assets_dir = b.addSystemCommand(&.{
         "mkdir",
         "-p",
-        b.pathFromRoot("src/generated/assets"),
+        rootPath(b, "src/generated/assets"),
     });
     const reset_asset_progress = b.addSystemCommand(&.{
         "python3",
-        b.pathFromRoot("tools/run_if_changed.py"),
+        rootPath(b, "tools/run_if_changed.py"),
         "--reset-progress",
-        b.pathFromRoot("src/generated/assets/.asset-progress"),
+        rootPath(b, "src/generated/assets/.asset-progress"),
     });
     reset_asset_progress.step.dependOn(&ensure_generated_assets_dir.step);
     asset_progress_reset_step = &reset_asset_progress.step;
     const build_soundbank = b.addSystemCommand(&.{
         "python3",
-        b.pathFromRoot("tools/filter_mmutil_output.py"),
+        rootPath(b, "tools/filter_mmutil_output.py"),
     });
     build_soundbank.addArtifactArg(mmutil_dep.artifact("mmutil-zig"));
-    const soundbank_bin = b.pathFromRoot("src/generated/assets/prologue_soundbank.bin");
-    const soundbank_header = b.pathFromRoot("src/generated/assets/prologue_soundbank.h");
+    const soundbank_bin = rootPath(b, "src/generated/assets/prologue_soundbank.bin");
+    const soundbank_header = rootPath(b, "src/generated/assets/prologue_soundbank.h");
 
-    build_soundbank.addArg(b.pathFromRoot("assets/audio/ost/01_prologue.xm"));
-    build_soundbank.addArg(b.pathFromRoot("assets/audio/ost/02_first_steps.xm"));
-    build_soundbank.addArg(b.pathFromRoot("assets/audio/ost/02_first_steps_8bit.xm"));
+    build_soundbank.addArg(rootPath(b, "assets/audio/ost/01_prologue.xm"));
+    build_soundbank.addArg(rootPath(b, "assets/audio/ost/02_first_steps.xm"));
+    build_soundbank.addArg(rootPath(b, "assets/audio/ost/02_first_steps_8bit.xm"));
     for (soundbank_sfx_files) |file| {
-        build_soundbank.addArg(b.pathFromRoot(file));
+        build_soundbank.addArg(rootPath(b, file));
     }
     build_soundbank.addArg(b.fmt("-o{s}", .{soundbank_bin}));
     build_soundbank.addArg(b.fmt("-h{s}", .{soundbank_header}));
@@ -70,20 +67,20 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_sound_ids, "src/generated/assets/prologue_sound_ids.zig");
     finishCachedPythonCommand(b, build_sound_ids, "tools/soundbank_header_to_zig.py");
     build_sound_ids.addArg(soundbank_header);
-    build_sound_ids.addArg(b.pathFromRoot("src/generated/assets/prologue_sound_ids.zig"));
+    build_sound_ids.addArg(rootPath(b, "src/generated/assets/prologue_sound_ids.zig"));
     build_sound_ids.step.dependOn(&build_soundbank.step);
     assets_step.dependOn(&build_sound_ids.step);
 
-    const combined_room_manifest = b.pathFromRoot("src/generated/assets/chapters/room_manifest.json");
+    const combined_room_manifest = rootPath(b, "src/generated/assets/chapters/room_manifest.json");
     const build_room_manifest = beginCachedPythonCommand(b, "room_manifest", "tools/build_chapter_manifest.py");
     addCacheInputDir(b, build_room_manifest, "assets/chapters/prologue_a");
     addCacheInputDir(b, build_room_manifest, "assets/chapters/1_city");
     addCacheOutputPath(build_room_manifest, combined_room_manifest);
     finishCachedPythonCommand(b, build_room_manifest, "tools/build_chapter_manifest.py");
     build_room_manifest.addArg("--base");
-    build_room_manifest.addArg(b.pathFromRoot("assets/chapters/prologue_a/room.json"));
+    build_room_manifest.addArg(rootPath(b, "assets/chapters/prologue_a/room.json"));
     build_room_manifest.addArg("--city-dir");
-    build_room_manifest.addArg(b.pathFromRoot("assets/chapters/1_city"));
+    build_room_manifest.addArg(rootPath(b, "assets/chapters/1_city"));
     build_room_manifest.addArg("--output");
     build_room_manifest.addArg(combined_room_manifest);
     build_room_manifest.step.dependOn(&ensure_generated_assets_dir.step);
@@ -103,9 +100,9 @@ pub fn build(b: *std.Build) void {
     finishCachedPythonCommand(b, build_level, "tools/build_level_assets.py");
     build_level.addArg(combined_room_manifest);
     build_level.addArg("--generated-root");
-    build_level.addArg(b.pathFromRoot("src/generated/assets/chapters"));
+    build_level.addArg(rootPath(b, "src/generated/assets/chapters"));
     build_level.addArg("--zig-output");
-    build_level.addArg(b.pathFromRoot("src/generated_rooms.zig"));
+    build_level.addArg(rootPath(b, "src/generated_rooms.zig"));
     build_level.addArg("--rgb-bits");
     build_level.addArg("4");
     build_level.addArg("--chapter-index");
@@ -115,35 +112,35 @@ pub fn build(b: *std.Build) void {
 
     const pack_smashable_ice = beginCachedPythonCommand(b, "smashable_ice", "tools/pack_smashable_ice_obj.py");
     addCacheInput(b, pack_smashable_ice, "assets/smashable-ice.png");
-    addCacheInputPath(pack_smashable_ice, b.pathFromRoot("src/generated/assets/chapters/prologue_city_5/bg_palette.bin"));
+    addCacheInputPath(pack_smashable_ice, rootPath(b, "src/generated/assets/chapters/prologue_city_5/bg_palette.bin"));
     addCacheOutput(b, pack_smashable_ice, "src/generated/assets/entities/smashable_ice/smashable_ice_tiles.bin");
     addCacheOutput(b, pack_smashable_ice, "src/generated/assets/entities/smashable_ice/smashable_ice_palette.bin");
     addCacheOutput(b, pack_smashable_ice, "src/generated/assets/entities/smashable_ice/smashable_ice_preview.png");
     addCacheOutput(b, pack_smashable_ice, "src/generated/assets/entities/smashable_ice/smashable_ice.json");
     finishCachedPythonCommand(b, pack_smashable_ice, "tools/pack_smashable_ice_obj.py");
     pack_smashable_ice.addArg("--input");
-    pack_smashable_ice.addArg(b.pathFromRoot("assets/smashable-ice.png"));
+    pack_smashable_ice.addArg(rootPath(b, "assets/smashable-ice.png"));
     pack_smashable_ice.addArg("--room-palette");
-    pack_smashable_ice.addArg(b.pathFromRoot("src/generated/assets/chapters/prologue_city_5/bg_palette.bin"));
+    pack_smashable_ice.addArg(rootPath(b, "src/generated/assets/chapters/prologue_city_5/bg_palette.bin"));
     pack_smashable_ice.addArg("--output-dir");
-    pack_smashable_ice.addArg(b.pathFromRoot("src/generated/assets/entities/smashable_ice"));
+    pack_smashable_ice.addArg(rootPath(b, "src/generated/assets/entities/smashable_ice"));
     pack_smashable_ice.step.dependOn(&build_level.step);
     assets_step.dependOn(&pack_smashable_ice.step);
 
     const pack_smashable_ice_6c = beginCachedPythonCommand(b, "smashable_ice_6c", "tools/pack_smashable_ice_obj.py");
     addCacheInput(b, pack_smashable_ice_6c, "assets/6c-smashable-wall.png");
-    addCacheInputPath(pack_smashable_ice_6c, b.pathFromRoot("src/generated/assets/chapters/prologue_city_6c/bg_palette.bin"));
+    addCacheInputPath(pack_smashable_ice_6c, rootPath(b, "src/generated/assets/chapters/prologue_city_6c/bg_palette.bin"));
     addCacheOutput(b, pack_smashable_ice_6c, "src/generated/assets/entities/smashable_ice_6c/smashable_ice_6c_tiles.bin");
     addCacheOutput(b, pack_smashable_ice_6c, "src/generated/assets/entities/smashable_ice_6c/smashable_ice_6c_palette.bin");
     addCacheOutput(b, pack_smashable_ice_6c, "src/generated/assets/entities/smashable_ice_6c/smashable_ice_6c_preview.png");
     addCacheOutput(b, pack_smashable_ice_6c, "src/generated/assets/entities/smashable_ice_6c/smashable_ice_6c.json");
     finishCachedPythonCommand(b, pack_smashable_ice_6c, "tools/pack_smashable_ice_obj.py");
     pack_smashable_ice_6c.addArg("--input");
-    pack_smashable_ice_6c.addArg(b.pathFromRoot("assets/6c-smashable-wall.png"));
+    pack_smashable_ice_6c.addArg(rootPath(b, "assets/6c-smashable-wall.png"));
     pack_smashable_ice_6c.addArg("--room-palette");
-    pack_smashable_ice_6c.addArg(b.pathFromRoot("src/generated/assets/chapters/prologue_city_6c/bg_palette.bin"));
+    pack_smashable_ice_6c.addArg(rootPath(b, "src/generated/assets/chapters/prologue_city_6c/bg_palette.bin"));
     pack_smashable_ice_6c.addArg("--output-dir");
-    pack_smashable_ice_6c.addArg(b.pathFromRoot("src/generated/assets/entities/smashable_ice_6c"));
+    pack_smashable_ice_6c.addArg(rootPath(b, "src/generated/assets/entities/smashable_ice_6c"));
     pack_smashable_ice_6c.addArg("--name");
     pack_smashable_ice_6c.addArg("smashable_ice_6c");
     pack_smashable_ice_6c.step.dependOn(&build_level.step);
@@ -151,18 +148,18 @@ pub fn build(b: *std.Build) void {
 
     const pack_smashable_ice_7z = beginCachedPythonCommand(b, "smashable_ice_7z", "tools/pack_smashable_ice_obj.py");
     addCacheInput(b, pack_smashable_ice_7z, "assets/7z-smashable-wall.png");
-    addCacheInputPath(pack_smashable_ice_7z, b.pathFromRoot("src/generated/assets/chapters/prologue_city_7z/bg_palette.bin"));
+    addCacheInputPath(pack_smashable_ice_7z, rootPath(b, "src/generated/assets/chapters/prologue_city_7z/bg_palette.bin"));
     addCacheOutput(b, pack_smashable_ice_7z, "src/generated/assets/entities/smashable_ice_7z/smashable_ice_7z_tiles.bin");
     addCacheOutput(b, pack_smashable_ice_7z, "src/generated/assets/entities/smashable_ice_7z/smashable_ice_7z_palette.bin");
     addCacheOutput(b, pack_smashable_ice_7z, "src/generated/assets/entities/smashable_ice_7z/smashable_ice_7z_preview.png");
     addCacheOutput(b, pack_smashable_ice_7z, "src/generated/assets/entities/smashable_ice_7z/smashable_ice_7z.json");
     finishCachedPythonCommand(b, pack_smashable_ice_7z, "tools/pack_smashable_ice_obj.py");
     pack_smashable_ice_7z.addArg("--input");
-    pack_smashable_ice_7z.addArg(b.pathFromRoot("assets/7z-smashable-wall.png"));
+    pack_smashable_ice_7z.addArg(rootPath(b, "assets/7z-smashable-wall.png"));
     pack_smashable_ice_7z.addArg("--room-palette");
-    pack_smashable_ice_7z.addArg(b.pathFromRoot("src/generated/assets/chapters/prologue_city_7z/bg_palette.bin"));
+    pack_smashable_ice_7z.addArg(rootPath(b, "src/generated/assets/chapters/prologue_city_7z/bg_palette.bin"));
     pack_smashable_ice_7z.addArg("--output-dir");
-    pack_smashable_ice_7z.addArg(b.pathFromRoot("src/generated/assets/entities/smashable_ice_7z"));
+    pack_smashable_ice_7z.addArg(rootPath(b, "src/generated/assets/entities/smashable_ice_7z"));
     pack_smashable_ice_7z.addArg("--name");
     pack_smashable_ice_7z.addArg("smashable_ice_7z");
     pack_smashable_ice_7z.step.dependOn(&build_level.step);
@@ -170,18 +167,18 @@ pub fn build(b: *std.Build) void {
 
     const pack_smashable_dirt = beginCachedPythonCommand(b, "smashable_dirt", "tools/pack_smashable_ice_obj.py");
     addCacheInput(b, pack_smashable_dirt, "assets/smashable-dirt.png");
-    addCacheInputPath(pack_smashable_dirt, b.pathFromRoot("src/generated/assets/chapters/prologue_city_6/bg_palette.bin"));
+    addCacheInputPath(pack_smashable_dirt, rootPath(b, "src/generated/assets/chapters/prologue_city_6/bg_palette.bin"));
     addCacheOutput(b, pack_smashable_dirt, "src/generated/assets/entities/smashable_dirt/smashable_dirt_tiles.bin");
     addCacheOutput(b, pack_smashable_dirt, "src/generated/assets/entities/smashable_dirt/smashable_dirt_palette.bin");
     addCacheOutput(b, pack_smashable_dirt, "src/generated/assets/entities/smashable_dirt/smashable_dirt_preview.png");
     addCacheOutput(b, pack_smashable_dirt, "src/generated/assets/entities/smashable_dirt/smashable_dirt.json");
     finishCachedPythonCommand(b, pack_smashable_dirt, "tools/pack_smashable_ice_obj.py");
     pack_smashable_dirt.addArg("--input");
-    pack_smashable_dirt.addArg(b.pathFromRoot("assets/smashable-dirt.png"));
+    pack_smashable_dirt.addArg(rootPath(b, "assets/smashable-dirt.png"));
     pack_smashable_dirt.addArg("--room-palette");
-    pack_smashable_dirt.addArg(b.pathFromRoot("src/generated/assets/chapters/prologue_city_6/bg_palette.bin"));
+    pack_smashable_dirt.addArg(rootPath(b, "src/generated/assets/chapters/prologue_city_6/bg_palette.bin"));
     pack_smashable_dirt.addArg("--output-dir");
-    pack_smashable_dirt.addArg(b.pathFromRoot("src/generated/assets/entities/smashable_dirt"));
+    pack_smashable_dirt.addArg(rootPath(b, "src/generated/assets/entities/smashable_dirt"));
     pack_smashable_dirt.addArg("--name");
     pack_smashable_dirt.addArg("smashable_dirt");
     pack_smashable_dirt.step.dependOn(&build_level.step);
@@ -194,14 +191,14 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_overworld, "src/generated/assets/overworld/bg_palette.bin");
     addCacheOutput(b, build_overworld, "src/generated/assets/overworld/metadata.json");
     finishCachedPythonCommand(b, build_overworld, "tools/convert_room_tilemap_8bpp.py");
-    build_overworld.addArg(b.pathFromRoot("assets/overworld.png"));
-    build_overworld.addArg(b.pathFromRoot("src/generated/assets/overworld/bg_tiles.bin"));
-    build_overworld.addArg(b.pathFromRoot("src/generated/assets/overworld/bg_map.bin"));
-    build_overworld.addArg(b.pathFromRoot("src/generated/assets/overworld/bg_palette.bin"));
+    build_overworld.addArg(rootPath(b, "assets/overworld.png"));
+    build_overworld.addArg(rootPath(b, "src/generated/assets/overworld/bg_tiles.bin"));
+    build_overworld.addArg(rootPath(b, "src/generated/assets/overworld/bg_map.bin"));
+    build_overworld.addArg(rootPath(b, "src/generated/assets/overworld/bg_palette.bin"));
     build_overworld.addArg("--rgb-bits");
     build_overworld.addArg("3");
     build_overworld.addArg("--metadata-output");
-    build_overworld.addArg(b.pathFromRoot("src/generated/assets/overworld/metadata.json"));
+    build_overworld.addArg(rootPath(b, "src/generated/assets/overworld/metadata.json"));
     assets_step.dependOn(&build_overworld.step);
 
     const build_splash1 = beginCachedPythonCommand(b, "splash1", "tools/convert_room_tilemap_8bpp.py");
@@ -211,14 +208,14 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_splash1, "src/generated/assets/ui/splash1_palette.bin");
     addCacheOutput(b, build_splash1, "src/generated/assets/ui/splash1_metadata.json");
     finishCachedPythonCommand(b, build_splash1, "tools/convert_room_tilemap_8bpp.py");
-    build_splash1.addArg(b.pathFromRoot("assets/splash1.png"));
-    build_splash1.addArg(b.pathFromRoot("src/generated/assets/ui/splash1_tiles.bin"));
-    build_splash1.addArg(b.pathFromRoot("src/generated/assets/ui/splash1_map.bin"));
-    build_splash1.addArg(b.pathFromRoot("src/generated/assets/ui/splash1_palette.bin"));
+    build_splash1.addArg(rootPath(b, "assets/splash1.png"));
+    build_splash1.addArg(rootPath(b, "src/generated/assets/ui/splash1_tiles.bin"));
+    build_splash1.addArg(rootPath(b, "src/generated/assets/ui/splash1_map.bin"));
+    build_splash1.addArg(rootPath(b, "src/generated/assets/ui/splash1_palette.bin"));
     build_splash1.addArg("--rgb-bits");
     build_splash1.addArg("8");
     build_splash1.addArg("--metadata-output");
-    build_splash1.addArg(b.pathFromRoot("src/generated/assets/ui/splash1_metadata.json"));
+    build_splash1.addArg(rootPath(b, "src/generated/assets/ui/splash1_metadata.json"));
     assets_step.dependOn(&build_splash1.step);
 
     const build_splash3 = beginCachedPythonCommand(b, "splash3", "tools/convert_room_tilemap_8bpp.py");
@@ -228,14 +225,14 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_splash3, "src/generated/assets/ui/splash3_palette.bin");
     addCacheOutput(b, build_splash3, "src/generated/assets/ui/splash3_metadata.json");
     finishCachedPythonCommand(b, build_splash3, "tools/convert_room_tilemap_8bpp.py");
-    build_splash3.addArg(b.pathFromRoot("assets/splash3.png"));
-    build_splash3.addArg(b.pathFromRoot("src/generated/assets/ui/splash3_tiles.bin"));
-    build_splash3.addArg(b.pathFromRoot("src/generated/assets/ui/splash3_map.bin"));
-    build_splash3.addArg(b.pathFromRoot("src/generated/assets/ui/splash3_palette.bin"));
+    build_splash3.addArg(rootPath(b, "assets/splash3.png"));
+    build_splash3.addArg(rootPath(b, "src/generated/assets/ui/splash3_tiles.bin"));
+    build_splash3.addArg(rootPath(b, "src/generated/assets/ui/splash3_map.bin"));
+    build_splash3.addArg(rootPath(b, "src/generated/assets/ui/splash3_palette.bin"));
     build_splash3.addArg("--rgb-bits");
     build_splash3.addArg("4");
     build_splash3.addArg("--metadata-output");
-    build_splash3.addArg(b.pathFromRoot("src/generated/assets/ui/splash3_metadata.json"));
+    build_splash3.addArg(rootPath(b, "src/generated/assets/ui/splash3_metadata.json"));
     assets_step.dependOn(&build_splash3.step);
 
     const build_city_nap_ending = beginCachedPythonCommand(b, "city_nap_ending", "tools/convert_room_tilemap_8bpp.py");
@@ -245,14 +242,14 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_city_nap_ending, "src/generated/assets/chapter_endings/city_nap_palette.bin");
     addCacheOutput(b, build_city_nap_ending, "src/generated/assets/chapter_endings/city_nap_metadata.json");
     finishCachedPythonCommand(b, build_city_nap_ending, "tools/convert_room_tilemap_8bpp.py");
-    build_city_nap_ending.addArg(b.pathFromRoot("assets/chapter_endings/city-nap.png"));
-    build_city_nap_ending.addArg(b.pathFromRoot("src/generated/assets/chapter_endings/city_nap_tiles.bin"));
-    build_city_nap_ending.addArg(b.pathFromRoot("src/generated/assets/chapter_endings/city_nap_map.bin"));
-    build_city_nap_ending.addArg(b.pathFromRoot("src/generated/assets/chapter_endings/city_nap_palette.bin"));
+    build_city_nap_ending.addArg(rootPath(b, "assets/chapter_endings/city-nap.png"));
+    build_city_nap_ending.addArg(rootPath(b, "src/generated/assets/chapter_endings/city_nap_tiles.bin"));
+    build_city_nap_ending.addArg(rootPath(b, "src/generated/assets/chapter_endings/city_nap_map.bin"));
+    build_city_nap_ending.addArg(rootPath(b, "src/generated/assets/chapter_endings/city_nap_palette.bin"));
     build_city_nap_ending.addArg("--rgb-bits");
     build_city_nap_ending.addArg("5");
     build_city_nap_ending.addArg("--metadata-output");
-    build_city_nap_ending.addArg(b.pathFromRoot("src/generated/assets/chapter_endings/city_nap_metadata.json"));
+    build_city_nap_ending.addArg(rootPath(b, "src/generated/assets/chapter_endings/city_nap_metadata.json"));
     assets_step.dependOn(&build_city_nap_ending.step);
 
     const prepare_file_select = beginCachedPythonCommand(b, "file_select_prepare", "tools/pack_file_select_assets.py");
@@ -264,17 +261,17 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, prepare_file_select, "src/generated/assets/ui/file_select_scroll_meta.zig");
     finishCachedPythonCommand(b, prepare_file_select, "tools/pack_file_select_assets.py");
     prepare_file_select.addArg("--background");
-    prepare_file_select.addArg(b.pathFromRoot("assets/bg-file-select.png"));
+    prepare_file_select.addArg(rootPath(b, "assets/bg-file-select.png"));
     prepare_file_select.addArg("--scroll");
-    prepare_file_select.addArg(b.pathFromRoot("assets/scroll.png"));
+    prepare_file_select.addArg(rootPath(b, "assets/scroll.png"));
     prepare_file_select.addArg("--background-output");
-    prepare_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_bg.png"));
+    prepare_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_bg.png"));
     prepare_file_select.addArg("--scroll-pixels-output");
-    prepare_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_scroll_pixels.bin"));
+    prepare_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_scroll_pixels.bin"));
     prepare_file_select.addArg("--scroll-palette-output");
-    prepare_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_scroll_palette.bin"));
+    prepare_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_scroll_palette.bin"));
     prepare_file_select.addArg("--scroll-meta-output");
-    prepare_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_scroll_meta.zig"));
+    prepare_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_scroll_meta.zig"));
     prepare_file_select.step.dependOn(&ensure_generated_assets_dir.step);
     assets_step.dependOn(&prepare_file_select.step);
 
@@ -285,14 +282,14 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_file_select, "src/generated/assets/ui/file_select_palette.bin");
     addCacheOutput(b, build_file_select, "src/generated/assets/ui/file_select_metadata.json");
     finishCachedPythonCommand(b, build_file_select, "tools/convert_room_tilemap_8bpp.py");
-    build_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_bg.png"));
-    build_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_tiles.bin"));
-    build_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_map.bin"));
-    build_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_palette.bin"));
+    build_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_bg.png"));
+    build_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_tiles.bin"));
+    build_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_map.bin"));
+    build_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_palette.bin"));
     build_file_select.addArg("--rgb-bits");
     build_file_select.addArg("3");
     build_file_select.addArg("--metadata-output");
-    build_file_select.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_metadata.json"));
+    build_file_select.addArg(rootPath(b, "src/generated/assets/ui/file_select_metadata.json"));
     build_file_select.step.dependOn(&prepare_file_select.step);
     assets_step.dependOn(&build_file_select.step);
 
@@ -303,13 +300,13 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_file_select_portraits, "src/generated/assets/ui/file_select_portraits_meta.zig");
     finishCachedPythonCommand(b, pack_file_select_portraits, "tools/pack_file_select_portraits.py");
     pack_file_select_portraits.addArg("--input");
-    pack_file_select_portraits.addArg(b.pathFromRoot("assets/portraits/tiny-madeline.png"));
+    pack_file_select_portraits.addArg(rootPath(b, "assets/portraits/tiny-madeline.png"));
     pack_file_select_portraits.addArg("--pixels-output");
-    pack_file_select_portraits.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_portraits_pixels.bin"));
+    pack_file_select_portraits.addArg(rootPath(b, "src/generated/assets/ui/file_select_portraits_pixels.bin"));
     pack_file_select_portraits.addArg("--palette-output");
-    pack_file_select_portraits.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_portraits_palette.bin"));
+    pack_file_select_portraits.addArg(rootPath(b, "src/generated/assets/ui/file_select_portraits_palette.bin"));
     pack_file_select_portraits.addArg("--meta-output");
-    pack_file_select_portraits.addArg(b.pathFromRoot("src/generated/assets/ui/file_select_portraits_meta.zig"));
+    pack_file_select_portraits.addArg(rootPath(b, "src/generated/assets/ui/file_select_portraits_meta.zig"));
     pack_file_select_portraits.step.dependOn(&ensure_generated_assets_dir.step);
     assets_step.dependOn(&pack_file_select_portraits.step);
 
@@ -320,14 +317,14 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_title_screen, "src/generated/assets/ui/title_screen_palette.bin");
     addCacheOutput(b, build_title_screen, "src/generated/assets/ui/title_screen_metadata.json");
     finishCachedPythonCommand(b, build_title_screen, "tools/convert_room_tilemap_8bpp.py");
-    build_title_screen.addArg(b.pathFromRoot("assets/title2.png"));
-    build_title_screen.addArg(b.pathFromRoot("src/generated/assets/ui/title_screen_tiles.bin"));
-    build_title_screen.addArg(b.pathFromRoot("src/generated/assets/ui/title_screen_map.bin"));
-    build_title_screen.addArg(b.pathFromRoot("src/generated/assets/ui/title_screen_palette.bin"));
+    build_title_screen.addArg(rootPath(b, "assets/title2.png"));
+    build_title_screen.addArg(rootPath(b, "src/generated/assets/ui/title_screen_tiles.bin"));
+    build_title_screen.addArg(rootPath(b, "src/generated/assets/ui/title_screen_map.bin"));
+    build_title_screen.addArg(rootPath(b, "src/generated/assets/ui/title_screen_palette.bin"));
     build_title_screen.addArg("--rgb-bits");
     build_title_screen.addArg("3");
     build_title_screen.addArg("--metadata-output");
-    build_title_screen.addArg(b.pathFromRoot("src/generated/assets/ui/title_screen_metadata.json"));
+    build_title_screen.addArg(rootPath(b, "src/generated/assets/ui/title_screen_metadata.json"));
     assets_step.dependOn(&build_title_screen.step);
 
     const pack_bitmap_font = beginCachedPythonCommand(b, "bitmap_font", "tools/pack_bitmap_font.py");
@@ -336,11 +333,11 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_bitmap_font, "src/generated/assets/ui/bitmap_font_meta.zig");
     finishCachedPythonCommand(b, pack_bitmap_font, "tools/pack_bitmap_font.py");
     pack_bitmap_font.addArg("--input");
-    pack_bitmap_font.addArg(b.pathFromRoot("assets/font.png"));
+    pack_bitmap_font.addArg(rootPath(b, "assets/font.png"));
     pack_bitmap_font.addArg("--output");
-    pack_bitmap_font.addArg(b.pathFromRoot("src/generated/assets/ui/bitmap_font_masks.bin"));
+    pack_bitmap_font.addArg(rootPath(b, "src/generated/assets/ui/bitmap_font_masks.bin"));
     pack_bitmap_font.addArg("--meta-output");
-    pack_bitmap_font.addArg(b.pathFromRoot("src/generated/assets/ui/bitmap_font_meta.zig"));
+    pack_bitmap_font.addArg(rootPath(b, "src/generated/assets/ui/bitmap_font_meta.zig"));
     pack_bitmap_font.step.dependOn(&ensure_generated_assets_dir.step);
     assets_step.dependOn(&pack_bitmap_font.step);
 
@@ -350,11 +347,11 @@ pub fn build(b: *std.Build) void {
     addCacheOutputDir(b, prepare_overworld_icons, "assets/generated/overworld/icons");
     finishCachedPythonCommand(b, prepare_overworld_icons, "tools/prepare_overworld_icons.py");
     prepare_overworld_icons.addArg("--input-dir");
-    prepare_overworld_icons.addArg(b.pathFromRoot("assets/icons"));
+    prepare_overworld_icons.addArg(rootPath(b, "assets/icons"));
     prepare_overworld_icons.addArg("--output-dir");
-    prepare_overworld_icons.addArg(b.pathFromRoot("assets/generated/overworld/icons"));
+    prepare_overworld_icons.addArg(rootPath(b, "assets/generated/overworld/icons"));
     prepare_overworld_icons.addArg("--background");
-    prepare_overworld_icons.addArg(b.pathFromRoot("assets/overworld.png"));
+    prepare_overworld_icons.addArg(rootPath(b, "assets/overworld.png"));
     assets_step.dependOn(&prepare_overworld_icons.step);
 
     const build_overworld_page0 = beginCachedPythonCommand(b, "overworld_page0", "tools/convert_room_tilemap_8bpp.py");
@@ -364,14 +361,14 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_overworld_page0, "src/generated/assets/overworld/page0_palette.bin");
     addCacheOutput(b, build_overworld_page0, "src/generated/assets/overworld/page0_metadata.json");
     finishCachedPythonCommand(b, build_overworld_page0, "tools/convert_room_tilemap_8bpp.py");
-    build_overworld_page0.addArg(b.pathFromRoot("assets/generated/overworld/icons/pages/page_0_bg.png"));
-    build_overworld_page0.addArg(b.pathFromRoot("src/generated/assets/overworld/page0_tiles.bin"));
-    build_overworld_page0.addArg(b.pathFromRoot("src/generated/assets/overworld/page0_map.bin"));
-    build_overworld_page0.addArg(b.pathFromRoot("src/generated/assets/overworld/page0_palette.bin"));
+    build_overworld_page0.addArg(rootPath(b, "assets/generated/overworld/icons/pages/page_0_bg.png"));
+    build_overworld_page0.addArg(rootPath(b, "src/generated/assets/overworld/page0_tiles.bin"));
+    build_overworld_page0.addArg(rootPath(b, "src/generated/assets/overworld/page0_map.bin"));
+    build_overworld_page0.addArg(rootPath(b, "src/generated/assets/overworld/page0_palette.bin"));
     build_overworld_page0.addArg("--rgb-bits");
     build_overworld_page0.addArg("3");
     build_overworld_page0.addArg("--metadata-output");
-    build_overworld_page0.addArg(b.pathFromRoot("src/generated/assets/overworld/page0_metadata.json"));
+    build_overworld_page0.addArg(rootPath(b, "src/generated/assets/overworld/page0_metadata.json"));
     build_overworld_page0.step.dependOn(&prepare_overworld_icons.step);
     assets_step.dependOn(&build_overworld_page0.step);
 
@@ -382,14 +379,14 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, build_overworld_page1, "src/generated/assets/overworld/page1_palette.bin");
     addCacheOutput(b, build_overworld_page1, "src/generated/assets/overworld/page1_metadata.json");
     finishCachedPythonCommand(b, build_overworld_page1, "tools/convert_room_tilemap_8bpp.py");
-    build_overworld_page1.addArg(b.pathFromRoot("assets/generated/overworld/icons/pages/page_1_bg.png"));
-    build_overworld_page1.addArg(b.pathFromRoot("src/generated/assets/overworld/page1_tiles.bin"));
-    build_overworld_page1.addArg(b.pathFromRoot("src/generated/assets/overworld/page1_map.bin"));
-    build_overworld_page1.addArg(b.pathFromRoot("src/generated/assets/overworld/page1_palette.bin"));
+    build_overworld_page1.addArg(rootPath(b, "assets/generated/overworld/icons/pages/page_1_bg.png"));
+    build_overworld_page1.addArg(rootPath(b, "src/generated/assets/overworld/page1_tiles.bin"));
+    build_overworld_page1.addArg(rootPath(b, "src/generated/assets/overworld/page1_map.bin"));
+    build_overworld_page1.addArg(rootPath(b, "src/generated/assets/overworld/page1_palette.bin"));
     build_overworld_page1.addArg("--rgb-bits");
     build_overworld_page1.addArg("3");
     build_overworld_page1.addArg("--metadata-output");
-    build_overworld_page1.addArg(b.pathFromRoot("src/generated/assets/overworld/page1_metadata.json"));
+    build_overworld_page1.addArg(rootPath(b, "src/generated/assets/overworld/page1_metadata.json"));
     build_overworld_page1.step.dependOn(&prepare_overworld_icons.step);
     assets_step.dependOn(&build_overworld_page1.step);
 
@@ -400,9 +397,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_overworld_icons, "src/generated/assets/overworld/overworld_icon_meta.zig");
     finishCachedPythonCommand(b, pack_overworld_icons, "tools/pack_overworld_icons.py");
     pack_overworld_icons.addArg("--manifest");
-    pack_overworld_icons.addArg(b.pathFromRoot("assets/generated/overworld/icons/manifest.json"));
+    pack_overworld_icons.addArg(rootPath(b, "assets/generated/overworld/icons/manifest.json"));
     pack_overworld_icons.addArg("--output-dir");
-    pack_overworld_icons.addArg(b.pathFromRoot("src/generated/assets/overworld"));
+    pack_overworld_icons.addArg(rootPath(b, "src/generated/assets/overworld"));
     pack_overworld_icons.step.dependOn(&prepare_overworld_icons.step);
     assets_step.dependOn(&pack_overworld_icons.step);
 
@@ -414,9 +411,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_player_animations, "src/generated/assets/player/madeline_animations.json");
     finishCachedPythonCommand(b, pack_player_animations, "tools/pack_player_obj_tiles.py");
     pack_player_animations.addArg("--input");
-    pack_player_animations.addArg(b.pathFromRoot("assets/animations/player"));
+    pack_player_animations.addArg(rootPath(b, "assets/animations/player"));
     pack_player_animations.addArg("--output-dir");
-    pack_player_animations.addArg(b.pathFromRoot("src/generated/assets/player"));
+    pack_player_animations.addArg(rootPath(b, "src/generated/assets/player"));
     pack_player_animations.addArg("--animations");
     pack_player_animations.addArg("idle");
     pack_player_animations.addArg("idleA");
@@ -450,9 +447,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_player_sweat, "src/generated/assets/player_sweat/madeline_animations.json");
     finishCachedPythonCommand(b, pack_player_sweat, "tools/pack_player_obj_tiles.py");
     pack_player_sweat.addArg("--input");
-    pack_player_sweat.addArg(b.pathFromRoot("assets/animations/player_sweat"));
+    pack_player_sweat.addArg(rootPath(b, "assets/animations/player_sweat"));
     pack_player_sweat.addArg("--output-dir");
-    pack_player_sweat.addArg(b.pathFromRoot("src/generated/assets/player_sweat"));
+    pack_player_sweat.addArg(rootPath(b, "src/generated/assets/player_sweat"));
     pack_player_sweat.addArg("--animations");
     pack_player_sweat.addArg("still");
     pack_player_sweat.addArg("climbLoop");
@@ -466,9 +463,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_falling_block, "src/generated/assets/entities/prologue_a/falling_block.json");
     finishCachedPythonCommand(b, pack_falling_block, "tools/pack_falling_block_obj.py");
     pack_falling_block.addArg("--input");
-    pack_falling_block.addArg(b.pathFromRoot("assets/chapters/prologue_a/prologue-a-block1.png"));
+    pack_falling_block.addArg(rootPath(b, "assets/chapters/prologue_a/prologue-a-block1.png"));
     pack_falling_block.addArg("--output-dir");
-    pack_falling_block.addArg(b.pathFromRoot("src/generated/assets/entities/prologue_a"));
+    pack_falling_block.addArg(rootPath(b, "src/generated/assets/entities/prologue_a"));
     assets_step.dependOn(&pack_falling_block.step);
 
     const pack_bridge = beginCachedPythonCommand(b, "prologue_bridge", "tools/pack_prologue_bridge.py");
@@ -480,9 +477,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_bridge, "src/generated/assets/entities/prologue_bridge/bridge.json");
     finishCachedPythonCommand(b, pack_bridge, "tools/pack_prologue_bridge.py");
     pack_bridge.addArg("--input-dir");
-    pack_bridge.addArg(b.pathFromRoot("assets/source/prologue-bridge/chunks_8px"));
+    pack_bridge.addArg(rootPath(b, "assets/source/prologue-bridge/chunks_8px"));
     pack_bridge.addArg("--output-dir");
-    pack_bridge.addArg(b.pathFromRoot("src/generated/assets/entities/prologue_bridge"));
+    pack_bridge.addArg(rootPath(b, "src/generated/assets/entities/prologue_bridge"));
     assets_step.dependOn(&pack_bridge.step);
 
     const pack_funny_car = beginCachedPythonCommand(b, "funny_car", "tools/pack_funny_car_obj.py");
@@ -492,9 +489,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_funny_car, "src/generated/assets/entities/prologue_a/funny_car.json");
     finishCachedPythonCommand(b, pack_funny_car, "tools/pack_funny_car_obj.py");
     pack_funny_car.addArg("--input");
-    pack_funny_car.addArg(b.pathFromRoot("assets/chapters/prologue_a/stamps/funny-car.png"));
+    pack_funny_car.addArg(rootPath(b, "assets/chapters/prologue_a/stamps/funny-car.png"));
     pack_funny_car.addArg("--output-dir");
-    pack_funny_car.addArg(b.pathFromRoot("src/generated/assets/entities/prologue_a"));
+    pack_funny_car.addArg(rootPath(b, "src/generated/assets/entities/prologue_a"));
     assets_step.dependOn(&pack_funny_car.step);
 
     const pack_disappearing_platform = beginCachedPythonCommand(b, "disappearing_platform", "tools/pack_disappearing_platform_obj.py");
@@ -504,9 +501,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_disappearing_platform, "src/generated/assets/entities/disappearing_platform/disappearing_platform.json");
     finishCachedPythonCommand(b, pack_disappearing_platform, "tools/pack_disappearing_platform_obj.py");
     pack_disappearing_platform.addArg("--input");
-    pack_disappearing_platform.addArg(b.pathFromRoot("assets/falling-blocks.png"));
+    pack_disappearing_platform.addArg(rootPath(b, "assets/falling-blocks.png"));
     pack_disappearing_platform.addArg("--output-dir");
-    pack_disappearing_platform.addArg(b.pathFromRoot("src/generated/assets/entities/disappearing_platform"));
+    pack_disappearing_platform.addArg(rootPath(b, "src/generated/assets/entities/disappearing_platform"));
     assets_step.dependOn(&pack_disappearing_platform.step);
 
     const pack_strawberry = beginCachedPythonCommand(b, "strawberry", "tools/pack_strawberry_obj.py");
@@ -515,11 +512,11 @@ pub fn build(b: *std.Build) void {
     addCacheOutputDir(b, pack_strawberry, "src/generated/assets/entities/strawberry");
     finishCachedPythonCommand(b, pack_strawberry, "tools/pack_strawberry_obj.py");
     pack_strawberry.addArg("--input");
-    pack_strawberry.addArg(b.pathFromRoot("assets/animations/strawberry"));
+    pack_strawberry.addArg(rootPath(b, "assets/animations/strawberry"));
     pack_strawberry.addArg("--output-dir");
-    pack_strawberry.addArg(b.pathFromRoot("src/generated/assets/entities/strawberry"));
+    pack_strawberry.addArg(rootPath(b, "src/generated/assets/entities/strawberry"));
     pack_strawberry.addArg("--score-input");
-    pack_strawberry.addArg(b.pathFromRoot("assets/animations/strawberry_score"));
+    pack_strawberry.addArg(rootPath(b, "assets/animations/strawberry_score"));
     assets_step.dependOn(&pack_strawberry.step);
 
     const pack_ghostberry = beginCachedPythonCommand(b, "ghostberry", "tools/pack_strawberry_obj.py");
@@ -527,9 +524,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutputDir(b, pack_ghostberry, "src/generated/assets/entities/ghostberry");
     finishCachedPythonCommand(b, pack_ghostberry, "tools/pack_strawberry_obj.py");
     pack_ghostberry.addArg("--input");
-    pack_ghostberry.addArg(b.pathFromRoot("assets/animations/ghostberry"));
+    pack_ghostberry.addArg(rootPath(b, "assets/animations/ghostberry"));
     pack_ghostberry.addArg("--output-dir");
-    pack_ghostberry.addArg(b.pathFromRoot("src/generated/assets/entities/ghostberry"));
+    pack_ghostberry.addArg(rootPath(b, "src/generated/assets/entities/ghostberry"));
     pack_ghostberry.addArg("--name");
     pack_ghostberry.addArg("ghostberry");
     assets_step.dependOn(&pack_ghostberry.step);
@@ -539,9 +536,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutputDir(b, pack_goldberry, "src/generated/assets/entities/goldberry");
     finishCachedPythonCommand(b, pack_goldberry, "tools/pack_strawberry_obj.py");
     pack_goldberry.addArg("--input");
-    pack_goldberry.addArg(b.pathFromRoot("assets/animations/goldberry/goldberry"));
+    pack_goldberry.addArg(rootPath(b, "assets/animations/goldberry/goldberry"));
     pack_goldberry.addArg("--output-dir");
-    pack_goldberry.addArg(b.pathFromRoot("src/generated/assets/entities/goldberry"));
+    pack_goldberry.addArg(rootPath(b, "src/generated/assets/entities/goldberry"));
     pack_goldberry.addArg("--name");
     pack_goldberry.addArg("goldberry");
     assets_step.dependOn(&pack_goldberry.step);
@@ -551,9 +548,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutputDir(b, pack_goldghostberry, "src/generated/assets/entities/goldghostberry");
     finishCachedPythonCommand(b, pack_goldghostberry, "tools/pack_strawberry_obj.py");
     pack_goldghostberry.addArg("--input");
-    pack_goldghostberry.addArg(b.pathFromRoot("assets/animations/goldberry/goldghostberry"));
+    pack_goldghostberry.addArg(rootPath(b, "assets/animations/goldberry/goldghostberry"));
     pack_goldghostberry.addArg("--output-dir");
-    pack_goldghostberry.addArg(b.pathFromRoot("src/generated/assets/entities/goldghostberry"));
+    pack_goldghostberry.addArg(rootPath(b, "src/generated/assets/entities/goldghostberry"));
     pack_goldghostberry.addArg("--name");
     pack_goldghostberry.addArg("goldghostberry");
     assets_step.dependOn(&pack_goldghostberry.step);
@@ -565,9 +562,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_spring, "src/generated/assets/entities/spring/spring.json");
     finishCachedPythonCommand(b, pack_spring, "tools/pack_spring_obj.py");
     pack_spring.addArg("--input-dir");
-    pack_spring.addArg(b.pathFromRoot("assets/animations/spring"));
+    pack_spring.addArg(rootPath(b, "assets/animations/spring"));
     pack_spring.addArg("--output-dir");
-    pack_spring.addArg(b.pathFromRoot("src/generated/assets/entities/spring"));
+    pack_spring.addArg(rootPath(b, "src/generated/assets/entities/spring"));
     assets_step.dependOn(&pack_spring.step);
 
     const pack_dash_refill = beginCachedPythonCommand(b, "dash_refill", "tools/pack_dash_refill_obj.py");
@@ -578,9 +575,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_dash_refill, "src/generated/assets/entities/dash_refill/dash_refill.json");
     finishCachedPythonCommand(b, pack_dash_refill, "tools/pack_dash_refill_obj.py");
     pack_dash_refill.addArg("--input-dir");
-    pack_dash_refill.addArg(b.pathFromRoot("assets/animations/refill"));
+    pack_dash_refill.addArg(rootPath(b, "assets/animations/refill"));
     pack_dash_refill.addArg("--output-dir");
-    pack_dash_refill.addArg(b.pathFromRoot("src/generated/assets/entities/dash_refill"));
+    pack_dash_refill.addArg(rootPath(b, "src/generated/assets/entities/dash_refill"));
     assets_step.dependOn(&pack_dash_refill.step);
 
     const pack_crystal_heart = beginCachedPythonCommand(b, "crystal_heart", "tools/pack_crystal_heart_obj.py");
@@ -594,11 +591,11 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_crystal_heart, "src/generated/assets/entities/crystal_heart/crystal_heart.json");
     finishCachedPythonCommand(b, pack_crystal_heart, "tools/pack_crystal_heart_obj.py");
     pack_crystal_heart.addArg("--normal");
-    pack_crystal_heart.addArg(b.pathFromRoot("assets/animations/crystal_hearts/heartgem0"));
+    pack_crystal_heart.addArg(rootPath(b, "assets/animations/crystal_hearts/heartgem0"));
     pack_crystal_heart.addArg("--ghost");
-    pack_crystal_heart.addArg(b.pathFromRoot("assets/animations/crystal_hearts/heartGemGhost"));
+    pack_crystal_heart.addArg(rootPath(b, "assets/animations/crystal_hearts/heartGemGhost"));
     pack_crystal_heart.addArg("--output-dir");
-    pack_crystal_heart.addArg(b.pathFromRoot("src/generated/assets/entities/crystal_heart"));
+    pack_crystal_heart.addArg(rootPath(b, "src/generated/assets/entities/crystal_heart"));
     assets_step.dependOn(&pack_crystal_heart.step);
 
     const pack_fire_small1 = beginCachedPythonCommand(b, "fire_small1", "tools/pack_fire_obj.py");
@@ -609,9 +606,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_fire_small1, "src/generated/assets/entities/fire/fire_small1.json");
     finishCachedPythonCommand(b, pack_fire_small1, "tools/pack_fire_obj.py");
     pack_fire_small1.addArg("--input-dir");
-    pack_fire_small1.addArg(b.pathFromRoot("assets/animations/fire/small1"));
+    pack_fire_small1.addArg(rootPath(b, "assets/animations/fire/small1"));
     pack_fire_small1.addArg("--output-dir");
-    pack_fire_small1.addArg(b.pathFromRoot("src/generated/assets/entities/fire"));
+    pack_fire_small1.addArg(rootPath(b, "src/generated/assets/entities/fire"));
     assets_step.dependOn(&pack_fire_small1.step);
 
     const pack_speech_bubbles = beginCachedPythonCommand(b, "speech_bubbles", "tools/pack_speech_bubbles_obj.py");
@@ -623,11 +620,11 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_speech_bubbles, "src/generated/assets/ui/speech_bubble.json");
     finishCachedPythonCommand(b, pack_speech_bubbles, "tools/pack_speech_bubbles_obj.py");
     pack_speech_bubbles.addArg("--idle");
-    pack_speech_bubbles.addArg(b.pathFromRoot("assets/speech-bubble-idle.png"));
+    pack_speech_bubbles.addArg(rootPath(b, "assets/speech-bubble-idle.png"));
     pack_speech_bubbles.addArg("--prompt");
-    pack_speech_bubbles.addArg(b.pathFromRoot("assets/speech-bubble-a.png"));
+    pack_speech_bubbles.addArg(rootPath(b, "assets/speech-bubble-a.png"));
     pack_speech_bubbles.addArg("--output-dir");
-    pack_speech_bubbles.addArg(b.pathFromRoot("src/generated/assets/ui"));
+    pack_speech_bubbles.addArg(rootPath(b, "src/generated/assets/ui"));
     assets_step.dependOn(&pack_speech_bubbles.step);
 
     const pack_textbox = beginCachedPythonCommand(b, "textbox", "tools/pack_textbox_obj.py");
@@ -638,9 +635,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_textbox, "src/generated/assets/ui/textbox.json");
     finishCachedPythonCommand(b, pack_textbox, "tools/pack_textbox_obj.py");
     pack_textbox.addArg("--input");
-    pack_textbox.addArg(b.pathFromRoot("assets/textbox.png"));
+    pack_textbox.addArg(rootPath(b, "assets/textbox.png"));
     pack_textbox.addArg("--output-dir");
-    pack_textbox.addArg(b.pathFromRoot("src/generated/assets/ui"));
+    pack_textbox.addArg(rootPath(b, "src/generated/assets/ui"));
     assets_step.dependOn(&pack_textbox.step);
 
     const pack_ch1_textbox = beginCachedPythonCommand(b, "ch1_textbox", "tools/pack_textbox_obj.py");
@@ -651,9 +648,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_ch1_textbox, "src/generated/assets/ui/ch1_textbox.json");
     finishCachedPythonCommand(b, pack_ch1_textbox, "tools/pack_textbox_obj.py");
     pack_ch1_textbox.addArg("--input");
-    pack_ch1_textbox.addArg(b.pathFromRoot("assets/ch1-textbox.png"));
+    pack_ch1_textbox.addArg(rootPath(b, "assets/ch1-textbox.png"));
     pack_ch1_textbox.addArg("--output-dir");
-    pack_ch1_textbox.addArg(b.pathFromRoot("src/generated/assets/ui"));
+    pack_ch1_textbox.addArg(rootPath(b, "src/generated/assets/ui"));
     pack_ch1_textbox.addArg("--output-prefix");
     pack_ch1_textbox.addArg("ch1_textbox");
     pack_ch1_textbox.addArg("--fit-width");
@@ -664,9 +661,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_city_6zb_dialogue, "src/generated/assets/city/6zb_dialogue.zig");
     finishCachedPythonCommand(b, pack_city_6zb_dialogue, "tools/pack_city_6zb_dialogue.py");
     pack_city_6zb_dialogue.addArg("--input");
-    pack_city_6zb_dialogue.addArg(b.pathFromRoot("assets/chapters/1_city/6zb_cutscene.json"));
+    pack_city_6zb_dialogue.addArg(rootPath(b, "assets/chapters/1_city/6zb_cutscene.json"));
     pack_city_6zb_dialogue.addArg("--output");
-    pack_city_6zb_dialogue.addArg(b.pathFromRoot("src/generated/assets/city/6zb_dialogue.zig"));
+    pack_city_6zb_dialogue.addArg(rootPath(b, "src/generated/assets/city/6zb_dialogue.zig"));
     assets_step.dependOn(&pack_city_6zb_dialogue.step);
 
     const pack_city_end_cutscene = beginCachedPythonCommand(b, "city_end_cutscene", "tools/pack_city_end_cutscene.py");
@@ -674,9 +671,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_city_end_cutscene, "src/generated/assets/city/end_cutscene.zig");
     finishCachedPythonCommand(b, pack_city_end_cutscene, "tools/pack_city_end_cutscene.py");
     pack_city_end_cutscene.addArg("--input");
-    pack_city_end_cutscene.addArg(b.pathFromRoot("assets/chapters/1_city/end_cutscene.json"));
+    pack_city_end_cutscene.addArg(rootPath(b, "assets/chapters/1_city/end_cutscene.json"));
     pack_city_end_cutscene.addArg("--output");
-    pack_city_end_cutscene.addArg(b.pathFromRoot("src/generated/assets/city/end_cutscene.zig"));
+    pack_city_end_cutscene.addArg(rootPath(b, "src/generated/assets/city/end_cutscene.zig"));
     assets_step.dependOn(&pack_city_end_cutscene.step);
 
     const pack_city_s1_tiny_birds = beginCachedPythonCommand(b, "city_s1_tiny_birds", "tools/pack_tiny_bird_room.py");
@@ -684,9 +681,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_city_s1_tiny_birds, "src/generated/assets/city/s1_tiny_birds.zig");
     finishCachedPythonCommand(b, pack_city_s1_tiny_birds, "tools/pack_tiny_bird_room.py");
     pack_city_s1_tiny_birds.addArg("--input");
-    pack_city_s1_tiny_birds.addArg(b.pathFromRoot("assets/chapters/1_city/s1_tiny_birds.json"));
+    pack_city_s1_tiny_birds.addArg(rootPath(b, "assets/chapters/1_city/s1_tiny_birds.json"));
     pack_city_s1_tiny_birds.addArg("--output");
-    pack_city_s1_tiny_birds.addArg(b.pathFromRoot("src/generated/assets/city/s1_tiny_birds.zig"));
+    pack_city_s1_tiny_birds.addArg(rootPath(b, "src/generated/assets/city/s1_tiny_birds.zig"));
     assets_step.dependOn(&pack_city_s1_tiny_birds.step);
 
     const pack_cassette = beginCachedPythonCommand(b, "cassette", "tools/pack_cassette_obj.py");
@@ -704,13 +701,13 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_cassette, "src/generated/assets/entities/cassette/cassette_collected_preview.png");
     finishCachedPythonCommand(b, pack_cassette, "tools/pack_cassette_obj.py");
     pack_cassette.addArg("--uncollected");
-    pack_cassette.addArg(b.pathFromRoot("assets/casette-uncollected.png"));
+    pack_cassette.addArg(rootPath(b, "assets/casette-uncollected.png"));
     pack_cassette.addArg("--collected");
-    pack_cassette.addArg(b.pathFromRoot("assets/casette-collected.png"));
+    pack_cassette.addArg(rootPath(b, "assets/casette-collected.png"));
     pack_cassette.addArg("--bubble");
-    pack_cassette.addArg(b.pathFromRoot("assets/animations/bubble/f0.png"));
+    pack_cassette.addArg(rootPath(b, "assets/animations/bubble/f0.png"));
     pack_cassette.addArg("--output-dir");
-    pack_cassette.addArg(b.pathFromRoot("src/generated/assets/entities/cassette"));
+    pack_cassette.addArg(rootPath(b, "src/generated/assets/entities/cassette"));
     assets_step.dependOn(&pack_cassette.step);
 
     const pack_save_icon = beginCachedPythonCommand(b, "save_icon", "tools/pack_save_icon_obj.py");
@@ -721,9 +718,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_save_icon, "src/generated/assets/ui/save_icon.json");
     finishCachedPythonCommand(b, pack_save_icon, "tools/pack_save_icon_obj.py");
     pack_save_icon.addArg("--input");
-    pack_save_icon.addArg(b.pathFromRoot("assets/save_icon.png"));
+    pack_save_icon.addArg(rootPath(b, "assets/save_icon.png"));
     pack_save_icon.addArg("--output-dir");
-    pack_save_icon.addArg(b.pathFromRoot("src/generated/assets/ui"));
+    pack_save_icon.addArg(rootPath(b, "src/generated/assets/ui"));
     assets_step.dependOn(&pack_save_icon.step);
 
     const pack_hair = beginCachedPythonCommand(b, "hair", "tools/pack_hair_obj.py");
@@ -733,9 +730,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_hair, "src/generated/assets/player/hair.json");
     finishCachedPythonCommand(b, pack_hair, "tools/pack_hair_obj.py");
     pack_hair.addArg("--input-dir");
-    pack_hair.addArg(b.pathFromRoot("assets/animations/hair"));
+    pack_hair.addArg(rootPath(b, "assets/animations/hair"));
     pack_hair.addArg("--output-dir");
-    pack_hair.addArg(b.pathFromRoot("src/generated/assets/player"));
+    pack_hair.addArg(rootPath(b, "src/generated/assets/player"));
     assets_step.dependOn(&pack_hair.step);
 
     const pack_bird = beginCachedPythonCommand(b, "bird", "tools/pack_bird_assets.py");
@@ -747,17 +744,17 @@ pub fn build(b: *std.Build) void {
     addCacheOutputDir(b, pack_bird, "src/generated/assets/bird");
     finishCachedPythonCommand(b, pack_bird, "tools/pack_bird_assets.py");
     pack_bird.addArg("--intro");
-    pack_bird.addArg(b.pathFromRoot("assets/source/bird/intro.png"));
+    pack_bird.addArg(rootPath(b, "assets/source/bird/intro.png"));
     pack_bird.addArg("--fly");
-    pack_bird.addArg(b.pathFromRoot("assets/source/bird/fly.png"));
+    pack_bird.addArg(rootPath(b, "assets/source/bird/fly.png"));
     pack_bird.addArg("--hold-hint");
-    pack_bird.addArg(b.pathFromRoot("assets/chapters/prologue_a/hold-hint.png"));
+    pack_bird.addArg(rootPath(b, "assets/chapters/prologue_a/hold-hint.png"));
     pack_bird.addArg("--climb-hint");
-    pack_bird.addArg(b.pathFromRoot("assets/chapters/prologue_a/climb-hint.png"));
+    pack_bird.addArg(rootPath(b, "assets/chapters/prologue_a/climb-hint.png"));
     pack_bird.addArg("--dash-hint");
-    pack_bird.addArg(b.pathFromRoot("assets/chapters/prologue_a/dash-hint.png"));
+    pack_bird.addArg(rootPath(b, "assets/chapters/prologue_a/dash-hint.png"));
     pack_bird.addArg("--output-dir");
-    pack_bird.addArg(b.pathFromRoot("src/generated/assets/bird"));
+    pack_bird.addArg(rootPath(b, "src/generated/assets/bird"));
     assets_step.dependOn(&pack_bird.step);
 
     const pack_tiny_bird = beginCachedPythonCommand(b, "tiny_bird", "tools/pack_tiny_bird_assets.py");
@@ -767,9 +764,9 @@ pub fn build(b: *std.Build) void {
     addCacheOutput(b, pack_tiny_bird, "src/generated/assets/tiny_bird/tiny_bird.json");
     finishCachedPythonCommand(b, pack_tiny_bird, "tools/pack_tiny_bird_assets.py");
     pack_tiny_bird.addArg("--input-dir");
-    pack_tiny_bird.addArg(b.pathFromRoot("assets/animations/tiny_bird"));
+    pack_tiny_bird.addArg(rootPath(b, "assets/animations/tiny_bird"));
     pack_tiny_bird.addArg("--output-dir");
-    pack_tiny_bird.addArg(b.pathFromRoot("src/generated/assets/tiny_bird"));
+    pack_tiny_bird.addArg(rootPath(b, "src/generated/assets/tiny_bird"));
     assets_step.dependOn(&pack_tiny_bird.step);
 
     const pack_granny = beginCachedPythonCommand(b, "granny", "tools/pack_granny_assets.py");
@@ -780,15 +777,15 @@ pub fn build(b: *std.Build) void {
     addCacheOutputDir(b, pack_granny, "src/generated/assets/granny");
     finishCachedPythonCommand(b, pack_granny, "tools/pack_granny_assets.py");
     pack_granny.addArg("--input-dir");
-    pack_granny.addArg(b.pathFromRoot("assets/animations/granny"));
+    pack_granny.addArg(rootPath(b, "assets/animations/granny"));
     pack_granny.addArg("--portrait-dir");
-    pack_granny.addArg(b.pathFromRoot("assets/portraits/granny"));
+    pack_granny.addArg(rootPath(b, "assets/portraits/granny"));
     pack_granny.addArg("--madeline-portrait-dir");
-    pack_granny.addArg(b.pathFromRoot("assets/portraits/madeline"));
+    pack_granny.addArg(rootPath(b, "assets/portraits/madeline"));
     pack_granny.addArg("--theo-portrait-dir");
-    pack_granny.addArg(b.pathFromRoot("assets/portraits/theo"));
+    pack_granny.addArg(rootPath(b, "assets/portraits/theo"));
     pack_granny.addArg("--output-dir");
-    pack_granny.addArg(b.pathFromRoot("src/generated/assets/granny"));
+    pack_granny.addArg(rootPath(b, "src/generated/assets/granny"));
     assets_step.dependOn(&pack_granny.step);
 
     exe.step.step.dependOn(assets_step);
@@ -796,7 +793,7 @@ pub fn build(b: *std.Build) void {
     addWebsite(b);
 
     const mgba = b.addSystemCommand(&.{"/Applications/mGBA.app/Contents/MacOS/mGBA"});
-    mgba.addArg("zig-out/zeleste.gba");
+    mgba.addFileArg(b.graph.path(.install_prefix, "zeleste.gba"));
     mgba.step.dependOn(b.getInstallStep());
 
     const run_step = b.step("run", "Builds and runs the ROM in mGBA");
@@ -805,7 +802,11 @@ pub fn build(b: *std.Build) void {
 }
 
 fn addWebsite(b: *std.Build) void {
-    const zaza = b.dependency("zaza", .{ .optimize = .ReleaseFast });
+    // Zaza's build script targets Zig 0.16.
+    const zig = b.option([]const u8, "web-zig", "Path to Zig 0.16.0 for Zaza") orelse "zig";
+    const player = b.addSystemCommand(&.{ zig, "build", "--global-cache-dir", ".zig-cache/global", "--prefix" });
+    player.setCwd(b.path("web-build"));
+    player.addDirectoryArg2(b.graph.path(.install_prefix, "website/web"), .{ .make_absolute = true });
     const web = b.step("web", "Build the Zeleste static website");
     web.dependOn(&b.addInstallDirectory(.{
         .source_dir = b.path("website"),
@@ -813,14 +814,10 @@ fn addWebsite(b: *std.Build) void {
         .install_subdir = "website",
         .exclude_extensions = &.{"README.md"},
     }).step);
-    web.dependOn(&b.addInstallDirectory(.{
-        .source_dir = zaza.namedLazyPath("web"),
-        .install_dir = .prefix,
-        .install_subdir = "website/web",
-    }).step);
+    web.dependOn(&player.step);
 
     const rom = b.addInstallFile(
-        .{ .cwd_relative = b.getInstallPath(.prefix, "zeleste.gba") },
+        b.graph.path(.install_prefix, "zeleste.gba"),
         "website/roms/zeleste.gba",
     );
     rom.step.dependOn(b.getInstallStep());
@@ -830,17 +827,17 @@ fn addWebsite(b: *std.Build) void {
 fn beginCachedPythonCommand(b: *std.Build, job: []const u8, script: []const u8) *std.Build.Step.Run {
     const run = b.addSystemCommand(&.{
         "python3",
-        b.pathFromRoot("tools/run_if_changed.py"),
+        rootPath(b, "tools/run_if_changed.py"),
         "--cache",
-        b.pathFromRoot("src/generated/assets/.asset-cache.json"),
+        rootPath(b, "src/generated/assets/.asset-cache.json"),
         "--job",
         job,
         "--input",
-        b.pathFromRoot("tools/run_if_changed.py"),
+        rootPath(b, "tools/run_if_changed.py"),
         "--input",
-        b.pathFromRoot(script),
+        rootPath(b, script),
         "--progress-file",
-        b.pathFromRoot("src/generated/assets/.asset-progress"),
+        rootPath(b, "src/generated/assets/.asset-progress"),
         "--progress-total",
         b.fmt("{d}", .{cached_asset_job_count}),
     });
@@ -856,12 +853,12 @@ fn beginCachedPythonCommand(b: *std.Build, job: []const u8, script: []const u8) 
 fn finishCachedPythonCommand(b: *std.Build, run: *std.Build.Step.Run, script: []const u8) void {
     run.addArg("--");
     run.addArg("python3");
-    run.addArg(b.pathFromRoot(script));
+    run.addArg(rootPath(b, script));
 }
 
 fn addCacheInput(b: *std.Build, run: *std.Build.Step.Run, path: []const u8) void {
     run.addArg("--input");
-    run.addArg(b.pathFromRoot(path));
+    run.addArg(rootPath(b, path));
 }
 
 fn addCacheInputPath(run: *std.Build.Step.Run, path: []const u8) void {
@@ -871,12 +868,12 @@ fn addCacheInputPath(run: *std.Build.Step.Run, path: []const u8) void {
 
 fn addCacheInputDir(b: *std.Build, run: *std.Build.Step.Run, path: []const u8) void {
     run.addArg("--input-dir");
-    run.addArg(b.pathFromRoot(path));
+    run.addArg(rootPath(b, path));
 }
 
 fn addCacheOutput(b: *std.Build, run: *std.Build.Step.Run, path: []const u8) void {
     run.addArg("--output");
-    run.addArg(b.pathFromRoot(path));
+    run.addArg(rootPath(b, path));
 }
 
 fn addCacheOutputPath(run: *std.Build.Step.Run, path: []const u8) void {
@@ -886,7 +883,7 @@ fn addCacheOutputPath(run: *std.Build.Step.Run, path: []const u8) void {
 
 fn addCacheOutputDir(b: *std.Build, run: *std.Build.Step.Run, path: []const u8) void {
     run.addArg("--output-dir");
-    run.addArg(b.pathFromRoot(path));
+    run.addArg(rootPath(b, path));
 }
 
 const soundbank_sfx_files = [_][]const u8{
@@ -1077,6 +1074,8 @@ const PlayerAnimationCandidate = struct {
 };
 
 fn playerDeathAnimationLayout(b: *std.Build) PlayerDeathAnimationLayout {
+    b.dependOnDirectoryContents(b.path("assets/animations"));
+    b.dependOnDirectoryContents(b.path("assets/animations/player"));
     const base_player_frame_count: u16 = 108;
     const deadown = findAnimationSource(b, &.{
         .{ .path = "assets/animations/player/deadown", .arg = "deadown" },
@@ -1122,6 +1121,7 @@ fn findAnimationSource(b: *std.Build, candidates: []const PlayerAnimationCandida
 fn countAnimationFrames(b: *std.Build, path: []const u8) u16 {
     const io = b.graph.io;
     var dir = std.Io.Dir.cwd().openDir(io, path, .{ .iterate = true }) catch return 0;
+    b.dependOnDirectoryContents(b.path(path));
     defer dir.close(io);
 
     var count: u16 = 0;
@@ -1136,17 +1136,13 @@ fn countAnimationFrames(b: *std.Build, path: []const u8) u16 {
 }
 
 fn parseStartArgs(b: *std.Build) StartArgs {
-    const args = b.args orelse return .{};
-    if (args.len == 0) return .{};
-    if (args.len != 2) {
-        std.debug.panic("development start override expects: <chapter> <room>, for example: zig build run -- 0 -1", .{});
-    }
+    const chapter = b.option(i32, "chapter", "Development start chapter");
+    const room = b.option([]const u8, "room", "Development start room");
+    if (chapter == null and room == null) return .{};
+    if (chapter == null or room == null) @panic("Specify both -Dchapter and -Droom");
+    return .{ .override = true, .chapter = chapter.?, .room = room.? };
+}
 
-    return .{
-        .override = true,
-        .chapter = std.fmt.parseInt(i32, args[0], 10) catch |err| {
-            std.debug.panic("invalid start chapter '{s}': {}", .{ args[0], err });
-        },
-        .room = b.dupe(args[1]),
-    };
+fn rootPath(b: *std.Build, path: []const u8) []const u8 {
+    return b.root.joinString(b.allocator, path) catch @panic("OOM");
 }

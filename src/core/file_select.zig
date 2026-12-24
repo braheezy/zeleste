@@ -44,9 +44,9 @@ const menu_action_play: u8 = 0;
 const menu_action_delete: u8 = 1;
 
 var screen_tiles: [screen_tile_count]gba.display.Tile8Bpp align(4) =
-    [_]gba.display.Tile8Bpp{gba.display.Tile8Bpp.init([_]u8{0} ** 64)} ** screen_tile_count;
+    @splat(gba.display.Tile8Bpp.init(@splat(0)));
 var base_screen_tiles: [screen_tile_count]gba.display.Tile8Bpp align(4) =
-    [_]gba.display.Tile8Bpp{gba.display.Tile8Bpp.init([_]u8{0} ** 64)} ** screen_tile_count;
+    @splat(gba.display.Tile8Bpp.init(@splat(0)));
 
 const FileAction = enum {
     play,

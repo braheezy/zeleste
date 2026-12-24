@@ -57,8 +57,8 @@ const panel_berry_red: u8 = 249;
 const RespawnPoint = room_data.RespawnPoint;
 
 var screen_tiles: [screen_tile_count]gba.display.Tile8Bpp align(4) =
-    [_]gba.display.Tile8Bpp{gba.display.Tile8Bpp.init([_]u8{0} ** 64)} ** screen_tile_count;
-var cursor_tiles: [4]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** 4;
+    @splat(gba.display.Tile8Bpp.init(@splat(0)));
+var cursor_tiles: [4]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var selected_page: u8 = 0;
 var selected_chapter: ?u8 = null;
 var selected_area_index: u8 = 0;
@@ -730,7 +730,7 @@ fn loadCursor() void {
 }
 
 fn buildCursorTiles() void {
-    cursor_tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** 4;
+    cursor_tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 
     var y: i16 = 1;
     while (y < 15) : (y += 1) {

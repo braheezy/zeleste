@@ -135,8 +135,8 @@ const MemorialChunk = struct {
 };
 
 var memorial_tiles: [memorial_tile_count]gba.display.Tile4Bpp align(4) =
-    [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** memorial_tile_count;
-var memorial_chunks: [memorial_max_objects]MemorialChunk = [_]MemorialChunk{.{}} ** memorial_max_objects;
+    @splat(gba.display.Tile4Bpp.init(@splat(0)));
+var memorial_chunks: [memorial_max_objects]MemorialChunk = @splat(.{});
 var memorial_object_count: usize = 0;
 var memorial_tiles_dirty: bool = true;
 var memorial_tile_write_base: usize = 0;
@@ -772,8 +772,8 @@ fn loadMemorialTextTiles() void {
 }
 
 fn buildMemorialTextTiles() void {
-    memorial_tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** memorial_tile_count;
-    memorial_chunks = [_]MemorialChunk{.{}} ** memorial_max_objects;
+    memorial_tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
+    memorial_chunks = @splat(.{});
     memorial_object_count = 0;
 
     const source = ending_data.memorial.page.text;

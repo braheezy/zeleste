@@ -21,7 +21,7 @@ const glyph_advance: usize = 4;
 const hold_frames: u8 = 90;
 
 var palette_bank: u4 = 0;
-var tiles: [tile_count]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+var tiles: [tile_count]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var initialized = false;
 var visible = false;
 var suppressed = false;
@@ -67,7 +67,7 @@ pub fn update() void {
 
 fn renderLine() void {
     clearTiles();
-    var line = [_]u8{' '} ** line_len;
+    var line: [line_len]u8 = @splat(' ');
 
     if (audio.activeSoundEffectId(0)) |sound_id| {
         held_sound_id = sound_id;
@@ -156,7 +156,7 @@ fn glyphRows(ch: u8) [glyph_height]u8 {
 }
 
 fn clearTiles() void {
-    tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+    tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 }
 
 fn setPixel(x: usize, y: usize, color: u8) void {

@@ -37,7 +37,7 @@ const TrackedSoundEffect = struct {
 };
 
 var runtime = mm.gba.Runtime(.{
-    .mixing_mode = @enumFromInt(audio_mix_mode),
+    .mixing_mode = @fromBackingInt(audio_mix_mode),
     .module_channels = audio_channel_count,
     .mix_channels = audio_channel_count,
 }){};
@@ -46,7 +46,7 @@ var current_music: u16 = no_music;
 var prologue_music_mode: PrologueMusicMode = .none;
 var music_volume_step: u8 = volume_step_count;
 var sfx_volume_step: u8 = volume_step_count;
-var tracked_sfx: [tracked_sfx_count]TrackedSoundEffect = [_]TrackedSoundEffect{.{}} ** tracked_sfx_count;
+var tracked_sfx: [tracked_sfx_count]TrackedSoundEffect = @splat(.{});
 
 pub fn init() void {
     gba.interrupt.init();
@@ -295,7 +295,7 @@ fn pruneTrackedSoundEffects() void {
 }
 
 fn clearTrackedSoundEffects() void {
-    tracked_sfx = [_]TrackedSoundEffect{.{}} ** tracked_sfx_count;
+    tracked_sfx = @splat(.{});
 }
 
 fn trackedSoundEffectSlot(handle: mm.Sfxhand) ?usize {

@@ -83,7 +83,7 @@ const color_title: u8 = 3;
 const color_blue_shadow: u8 = 4;
 const color_shadow: u8 = 5;
 
-var tiles: [total_tiles]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** total_tiles;
+var tiles: [total_tiles]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 var saved_bg_palette: [256]gba.ColorRgb555 = undefined;
 var saved_obj_palette: [256]gba.ColorRgb555 = undefined;
 
@@ -329,7 +329,7 @@ fn toggleAudioDebug() void {
 }
 
 fn clearTiles() void {
-    tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** total_tiles;
+    tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 }
 
 fn drawVolumeRow(label: []const u8, step: u8, tile_offset: usize, selected: bool, bounce_y: i16) void {

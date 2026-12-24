@@ -110,13 +110,13 @@ const ChunkSpec = struct {
     size: gba.display.Object.Size,
 };
 
-var blocks: [max_blocks]Block = [_]Block{.{}} ** max_blocks;
+var blocks: [max_blocks]Block = @splat(.{});
 var block_count: usize = 0;
 var active_room_index: usize = 0;
 var last_drawn_objects: usize = 0;
 
 pub fn load(room_index: usize) void {
-    blocks = [_]Block{.{}} ** max_blocks;
+    blocks = @splat(.{});
     block_count = 0;
     active_room_index = room_index;
     hideObjects();

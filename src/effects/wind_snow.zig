@@ -39,8 +39,8 @@ const Particle = struct {
 
 var visible: bool = false;
 var particle_count: usize = 0;
-var particles: [max_particles]Particle = [_]Particle{.{}} ** max_particles;
-var tiles: [tile_count]gba.display.Tile4Bpp align(4) = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+var particles: [max_particles]Particle = @splat(.{});
+var tiles: [tile_count]gba.display.Tile4Bpp align(4) = @splat(gba.display.Tile4Bpp.init(@splat(0)));
 
 pub fn loadPalette() void {
     const base = @as(usize, palette_bank) * 16;
@@ -50,7 +50,7 @@ pub fn loadPalette() void {
 }
 
 pub fn loadTiles() void {
-    tiles = [_]gba.display.Tile4Bpp{gba.display.Tile4Bpp.init([_]u8{0} ** 32)} ** tile_count;
+    tiles = @splat(gba.display.Tile4Bpp.init(@splat(0)));
     setPixel(0, 3, 3, snow_color);
 
     setPixel(1, 2, 4, snow_color);
@@ -77,7 +77,7 @@ pub fn loadTiles() void {
 }
 
 pub fn reset(room_index: usize, camera: Camera, suppressed: bool, limited: bool) void {
-    particles = [_]Particle{.{}} ** max_particles;
+    particles = @splat(.{});
     if (suppressed or rooms[room_index].wind_snow_strength == 0) {
         hideObjects();
         visible = false;
